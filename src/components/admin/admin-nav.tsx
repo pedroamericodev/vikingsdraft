@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  AlertTriangle,
   ClipboardList,
   Dices,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 export const ADMIN_NAV: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/admin", label: "Painel", icon: LayoutDashboard },
+  { href: "/admin/pendencias", label: "Pendências", icon: AlertTriangle },
   { href: "/admin/jogadores", label: "Jogadores", icon: Users },
   { href: "/admin/peneira", label: "Peneira", icon: ClipboardList },
   { href: "/admin/avaliacoes", label: "Avaliações", icon: ListOrdered },
