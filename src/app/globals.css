@@ -1,0 +1,238 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tokens herdados da landing Vikings League. Cantos retos em tudo (radius 0),
+ * fundo escuro único — não existe tema claro neste produto.
+ */
+@theme {
+  --color-bg: #0b0e13;
+  --color-bg-alt: #0e1219;
+  --color-surface: #10151d;
+  --color-surface-hover: #141a23;
+  --color-text: #e8edf5;
+  --color-text-muted: #c3cad5;
+  --color-text-body: #b7bfca;
+  --color-text-dim: #a8b0bc;
+  --color-text-faint: #7c8593;
+  --color-rail: #3a3f48;
+  --color-marker-off: #4c525e;
+  --color-brand: #2e7bff;
+  --color-brand-hover: #4c90ff;
+  --color-brand-soft: #7fb0ff;
+  --color-brand-bright: #b9d3ff;
+  --color-ok: #3ddc84;
+  --color-warn: #ffb020;
+  --color-danger: #ff4d5e;
+
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+
+  --font-display: var(--font-big-shoulders), Oswald, Impact, sans-serif;
+  --font-sans: var(--font-space-grotesk), Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Mapeamento dos tokens do shadcn para a paleta acima. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+}
+
+:root {
+  --radius: 0px;
+  --background: #0b0e13;
+  --foreground: #e8edf5;
+  --card: #10151d;
+  --card-foreground: #e8edf5;
+  --popover: #0e1219;
+  --popover-foreground: #e8edf5;
+  --primary: #2e7bff;
+  --primary-foreground: #ffffff;
+  --secondary: #141a23;
+  --secondary-foreground: #e8edf5;
+  --muted: #141a23;
+  --muted-foreground: #a8b0bc;
+  --accent: #141a23;
+  --accent-foreground: #e8edf5;
+  --destructive: #ff4d5e;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #2e7bff;
+  --chart-1: #2e7bff;
+  --chart-2: #7fb0ff;
+  --chart-3: #b9d3ff;
+  --chart-4: #4c525e;
+  --chart-5: #3a3f48;
+  --sidebar: #0e1219;
+  --sidebar-foreground: #e8edf5;
+  --sidebar-primary: #2e7bff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #141a23;
+  --sidebar-accent-foreground: #e8edf5;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #2e7bff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--color-bg);
+  }
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-brand);
+    color: #fff;
+  }
+}
+
+@layer utilities {
+  /* Textura padrão de seção (mesma trama do League). */
+  .vl-texture {
+    background-image: repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.03) 0 1px,
+      rgba(255, 255, 255, 0) 1px 10px
+    );
+  }
+
+  .vl-texture-wash {
+    background-image:
+      radial-gradient(120% 70% at 50% 0%, rgba(46, 123, 255, 0.1), rgba(0, 0, 0, 0) 62%),
+      repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.03) 0 1px, rgba(255, 255, 255, 0) 1px 10px);
+  }
+
+  .vl-texture-page {
+    background-image:
+      repeating-linear-gradient(58deg, rgba(226, 236, 255, 0.022) 0 1px, rgba(0, 0, 0, 0) 1px 7px),
+      repeating-linear-gradient(-58deg, rgba(226, 236, 255, 0.015) 0 1px, rgba(0, 0, 0, 0) 1px 11px);
+  }
+
+  /* Eyebrow: label 10px, tracking largo, caixa alta. */
+  .vl-eyebrow {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-text-dim);
+  }
+
+  /* Título de página/seção no admin. */
+  .vl-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 0.9;
+  }
+
+  .vl-outline-numeral {
+    color: rgba(255, 255, 255, 0.05);
+    -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.24);
+  }
+
+  .vl-watermark {
+    color: rgba(127, 176, 255, 0.06);
+  }
+
+  .vl-scroll-x {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3f48 transparent;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+@keyframes vlRise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vlPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vl-rise {
+  animation: vlRise 0.6s var(--ease-reveal) both;
+}
+
+.vl-pulse {
+  animation: vlPulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

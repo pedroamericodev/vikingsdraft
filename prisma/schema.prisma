@@ -1,0 +1,330 @@
+// SQLite não suporta enum no Prisma: os campos de status/posição são String e
+// os valores válidos vivem em src/domain (validados com Zod na borda).
+// Para migrar para PostgreSQL: trocar o provider, ajustar a URL e opcionalmente
+// promover os campos String para enum nativo.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id        String    @id @default(cuid())
+  publicId  String    @unique @default(uuid())
+  name      String?
+  nickname  String
+  discord   String?
+  whatsapp  String?
+  eaId      String?
+  platform  String?
+  city      String?
+  state     String?
+  birthDate DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  registrations TryoutRegistration[]
+
+  @@index([nickname])
+  @@index([discord])
+  @@index([eaId])
+}
+
+model TryoutEvent {
+  id          String    @id @default(cuid())
+  publicId    String    @unique @default(uuid())
+  name        String
+  slug        String    @unique
+  description String?
+  startDate   DateTime?
+  endDate     DateTime?
+  status      String    @default("DRAFT")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  registrations TryoutRegistration[]
+  sessions      TryoutSession[]
+  drafts        Draft[]
+  exports       IntegrationExport[]
+}
+
+model TryoutRegistration {
+  id       String @id @default(cuid())
+  playerId String
+  eventId  String
+
+  primaryPosition   String
+  secondaryPosition String?
+  tertiaryPosition  String?
+
+  preferredFoot         String?
+  competitiveExperience String?
+  previousTeams         String?
+  leaguesPlayed         String?
+  achievements          String?
+  availability          String?
+  registrationSource    String?
+
+  status       String   @default("REGISTERED")
+  registeredAt DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  player Player      @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  event  TryoutEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  sessionPlayers TryoutSessionPlayer[]
+  matchPlayers   TryoutMatchPlayer[]
+  evaluations    Evaluation[]
+  notes          PlayerNote[]
+  statusHistory  RegistrationStatusHistory[]
+  draftPicks     DraftPick[]
+
+  @@unique([playerId, eventId])
+  @@index([eventId, status])
+  @@index([eventId, primaryPosition])
+}
+
+model TryoutSession {
+  id        String   @id @default(cuid())
+  eventId   String
+  name      String
+  date      DateTime
+  startTime String?
+  status    String   @default("PLANNED")
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event   TryoutEvent           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  players TryoutSessionPlayer[]
+  matches TryoutMatch[]
+  evaluations Evaluation[]
+
+  @@index([eventId, date])
+}
+
+// Convocação + presença. attendance: PENDING | PRESENT | ABSENT.
+model TryoutSessionPlayer {
+  id             String    @id @default(cuid())
+  sessionId      String
+  registrationId String
+  attendance     String    @default("PENDING")
+  calledAt       DateTime  @default(now())
+  checkedAt      DateTime?
+
+  session      TryoutSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  registration TryoutRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, registrationId])
+  @@index([registrationId])
+}
+
+model TryoutMatch {
+  id        String    @id @default(cuid())
+  sessionId String
+  name      String?
+  teamAName String    @default("Time A")
+  teamBName String    @default("Time B")
+  scoreA    Int?
+  scoreB    Int?
+  startedAt DateTime?
+  endedAt   DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  session TryoutSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  players TryoutMatchPlayer[]
+  evaluations Evaluation[]
+
+  @@index([sessionId])
+}
+
+// team: A | B. position: posição efetivamente jogada (pode diferir do cadastro).
+model TryoutMatchPlayer {
+  id             String @id @default(cuid())
+  matchId        String
+  registrationId String
+  team           String
+  position       String
+
+  match        TryoutMatch        @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  registration TryoutRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, registrationId])
+  @@index([registrationId])
+}
+
+// Nunca sobrescrever: cada avaliação é um registro novo. criteria é JSON
+// { [criterionKey]: 1..5 }. overall em escala 0-10 (uma casa decimal).
+model Evaluation {
+  id             String    @id @default(cuid())
+  registrationId String
+  sessionId      String?
+  matchId        String?
+  positionPlayed String?
+  criteria       String
+  overall        Float
+  comment        String?
+  evaluator      String?
+  isSecond       Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  registration TryoutRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  session      TryoutSession?     @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  match        TryoutMatch?       @relation(fields: [matchId], references: [id], onDelete: SetNull)
+
+  @@index([registrationId, createdAt])
+  @@index([sessionId])
+}
+
+model PlayerNote {
+  id             String   @id @default(cuid())
+  registrationId String
+  text           String
+  author         String?
+  createdAt      DateTime @default(now())
+
+  registration TryoutRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId, createdAt])
+}
+
+model RegistrationStatusHistory {
+  id             String   @id @default(cuid())
+  registrationId String
+  previousStatus String?
+  newStatus      String
+  reason         String?
+  actor          String?
+  createdAt      DateTime @default(now())
+
+  registration TryoutRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId, createdAt])
+}
+
+// mode: RANDOM | BALANCED. composition: JSON { [Position]: number } (BALANCED).
+model Draft {
+  id               String    @id @default(cuid())
+  publicId         String    @unique @default(uuid())
+  eventId          String
+  name             String
+  status           String    @default("SETUP")
+  mode             String    @default("RANDOM")
+  targetPerTeam    Int?
+  composition      String?
+  round            Int       @default(1)
+  currentTeamIndex Int       @default(0)
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  event   TryoutEvent         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teams   DraftTeam[]
+  picks   DraftPick[]
+  events  DraftEvent[]
+  exports IntegrationExport[]
+
+  @@index([eventId])
+}
+
+model DraftTeam {
+  id         String   @id @default(cuid())
+  publicId   String   @unique @default(uuid())
+  draftId    String
+  name       String
+  shortName  String?
+  logo       String?
+  captain    String?
+  draftOrder Int?
+  createdAt  DateTime @default(now())
+
+  draft Draft       @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  picks DraftPick[]
+
+  @@index([draftId, draftOrder])
+}
+
+// status: PENDING (sorteado, aguardando confirmação) | CONFIRMED | INVALIDATED.
+// activeKey = "<draftId>:<registrationId>" enquanto PENDING/CONFIRMED e null
+// quando INVALIDATED — garante no banco que um jogador não pertence a dois
+// times do mesmo draft, mesmo sob concorrência.
+// requestId: idempotência do botão SORTEAR (duplo clique devolve o mesmo pick).
+model DraftPick {
+  id             String    @id @default(cuid())
+  draftId        String
+  teamId         String
+  registrationId String
+  round          Int
+  pickNumber     Int
+  status         String    @default("PENDING")
+  activeKey      String?   @unique
+  requestId      String?   @unique
+  seed           String?
+  invalidReason  String?
+  invalidNote    String?
+  drawnAt        DateTime  @default(now())
+  confirmedAt    DateTime?
+  invalidatedAt  DateTime?
+
+  draft        Draft              @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  team         DraftTeam          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  registration TryoutRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([draftId, status])
+  @@index([teamId, status])
+  @@index([registrationId])
+}
+
+// Trilha imutável do Draft. payload é JSON estruturado por tipo (seed, pool
+// considerado, resultado, motivo etc.).
+model DraftEvent {
+  id        String   @id @default(cuid())
+  draftId   String
+  type      String
+  payload   String
+  actor     String?
+  createdAt DateTime @default(now())
+
+  draft Draft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@index([draftId, createdAt])
+}
+
+model IntegrationExport {
+  id        String   @id @default(cuid())
+  eventId   String
+  draftId   String?
+  format    String
+  target    String?
+  payload   String
+  actor     String?
+  createdAt DateTime @default(now())
+
+  event TryoutEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  draft Draft?      @relation(fields: [draftId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  payload   String?
+  actor     String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
