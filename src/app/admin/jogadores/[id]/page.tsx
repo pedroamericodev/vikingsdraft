@@ -22,13 +22,14 @@ import {
   type RegistrationSource,
   type SessionStatus,
 } from "@/domain/statuses";
+import { getCurrentEvent } from "@/server/services/events";
 import { getRegistrationProfile } from "@/server/services/players";
 import { listOpenSessions } from "@/server/services/session-callups";
 
 export default async function PlayerProfilePage(props: PageProps<"/admin/jogadores/[id]">) {
   const { id } = await props.params;
-  const reg = await getRegistrationProfile(id);
-  if (!reg) notFound();
+  const [reg, event] = await Promise.all([getRegistrationProfile(id), getCurrentEvent()]);
+  if (!reg || !event || reg.eventId !== event.id) notFound();
   const sessions = await listOpenSessions(reg.eventId);
   const p = reg.player;
 

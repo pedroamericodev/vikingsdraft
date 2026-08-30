@@ -95,6 +95,7 @@ export function DrawCard({
         </div>
 
         <InvalidateDialog
+          key={pendingPick.pickId}
           open={invalidating}
           onOpenChange={setInvalidating}
           title="Invalidar sorteio"

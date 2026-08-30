@@ -51,7 +51,10 @@ export default async function NewEvaluationPage({ searchParams }: PageProps<"/ad
   }
 
   const initialSessionId = ctx.matchSessionId ?? (sessionId || null);
-  const redirectTo = matchId && initialSessionId ? `/admin/peneira/sessoes/${initialSessionId}` : `/admin/jogadores/${registrationId}`;
+  const redirectTo =
+    matchId && initialSessionId
+      ? `/admin/peneira/sessoes/${initialSessionId}?tab=partidas&match=${matchId}`
+      : `/admin/jogadores/${registrationId}`;
 
   return (
     <>

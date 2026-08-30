@@ -25,6 +25,7 @@ import {
   POOL_STATUSES,
   type Composition,
   type PoolEntry,
+  type TurnState,
 } from "@/domain/draft";
 import { logAudit } from "./audit";
 import { changeRegistrationStatus } from "./registration-status";
@@ -531,15 +532,27 @@ async function runDrawPick(tx: Tx, draftId: string, requestId: string, actor: st
   if (pending) throw new DomainError("Confirme ou invalide o sorteio atual.");
 
   const teams = await orderedTeams(tx, draftId);
-  const team = teams[draft.currentTeamIndex];
-  if (!team) throw new DomainError("Time atual inválido. Verifique a ordem dos times.");
+  let turn: TurnState = { round: draft.round, currentTeamIndex: draft.currentTeamIndex };
+  let turnMoved = false;
 
   if (draft.targetPerTeam) {
-    const count = await tx.draftPick.count({ where: { teamId: team.id, status: "CONFIRMED" } });
-    if (count >= draft.targetPerTeam) {
-      throw new DomainError(`${team.name} já atingiu o alvo de ${draft.targetPerTeam} jogadores. Finalize o draft.`);
+    const target = draft.targetPerTeam;
+    const counts = await Promise.all(
+      teams.map((t) => tx.draftPick.count({ where: { teamId: t.id, status: "CONFIRMED" } })),
+    );
+    if (counts.every((c) => c >= target)) {
+      throw new DomainError(`Todos os times atingiram o alvo de ${target} jogadores. Finalize o draft.`);
+    }
+    // O turno só anda na confirmação; se o time atual está cheio (ex.: vaga
+    // aberta em outro time por remoção), pula para o próximo com vaga.
+    if (counts[turn.currentTeamIndex] >= target) {
+      turn = nextTurn(turn, teams.length, (i) => counts[i] >= target);
+      turnMoved = true;
     }
   }
+
+  const team = teams[turn.currentTeamIndex];
+  if (!team) throw new DomainError("Time atual inválido. Verifique a ordem dos times.");
 
   const pool = await loadPool(tx, draftId, draft.eventId);
   if (pool.length === 0) throw new DomainError("Pool vazio: não há jogadores aptos restantes.");
@@ -569,7 +582,7 @@ async function runDrawPick(tx: Tx, draftId: string, requestId: string, actor: st
   // de activeKey, garante um único PENDING mesmo sob concorrência.
   const guard = await tx.draft.updateMany({
     where: { id: draftId, status: "LIVE", updatedAt: draft.updatedAt },
-    data: { updatedAt: new Date() },
+    data: { updatedAt: new Date(), ...(turnMoved ? turn : {}) },
   });
   if (guard.count !== 1) throw new DomainError(CONCURRENCY_MESSAGE);
 
@@ -581,7 +594,7 @@ async function runDrawPick(tx: Tx, draftId: string, requestId: string, actor: st
       draftId,
       teamId: team.id,
       registrationId: result.registrationId,
-      round: draft.round,
+      round: turn.round,
       pickNumber,
       status: "PENDING",
       activeKey: activeKey(draftId, result.registrationId),
@@ -605,8 +618,9 @@ async function runDrawPick(tx: Tx, draftId: string, requestId: string, actor: st
       nickname: result.nickname,
       teamId: team.id,
       teamName: team.name,
-      round: draft.round,
+      round: turn.round,
       pickNumber,
+      ...(turnMoved ? { turnSkippedFullTeam: true } : {}),
       ...(balanced ? { balanced } : {}),
     },
     actor,
@@ -652,7 +666,12 @@ export async function confirmPick(pickId: string, actor: string) {
       assertStatus(pick.draft, ["LIVE", "PAUSED"], "Confirmar");
 
       const confirmedAt = new Date();
-      await tx.draftPick.update({ where: { id: pickId }, data: { status: "CONFIRMED", confirmedAt } });
+      // Condiciona ao status lido: duas confirmações concorrentes não passam as duas.
+      const updated = await tx.draftPick.updateMany({
+        where: { id: pickId, status: "PENDING" },
+        data: { status: "CONFIRMED", confirmedAt },
+      });
+      if (updated.count !== 1) throw new DomainError(CONCURRENCY_MESSAGE);
 
       const teams = await orderedTeams(tx, pick.draftId);
       const counts = await Promise.all(
@@ -722,8 +741,8 @@ export async function invalidatePick(pickId: string, input: InvalidateInput, act
       assertStatus(pick.draft, ["LIVE", "PAUSED"], "Invalidar");
 
       const invalidatedAt = new Date();
-      await tx.draftPick.update({
-        where: { id: pickId },
+      const updated = await tx.draftPick.updateMany({
+        where: { id: pickId, status: "PENDING" },
         data: {
           status: "INVALIDATED",
           activeKey: null,
@@ -732,6 +751,7 @@ export async function invalidatePick(pickId: string, input: InvalidateInput, act
           invalidatedAt,
         },
       });
+      if (updated.count !== 1) throw new DomainError(CONCURRENCY_MESSAGE);
 
       let registrationStatus: string | null = null;
       if (input.removeFromPool) {
@@ -791,8 +811,8 @@ export async function removeConfirmedPick(
       if (pick.status !== "CONFIRMED") throw new DomainError("Só um jogador confirmado pode ser removido do time.");
       assertStatus(pick.draft, ["LIVE", "PAUSED"], "Remover jogador");
 
-      await tx.draftPick.update({
-        where: { id: pickId },
+      const updated = await tx.draftPick.updateMany({
+        where: { id: pickId, status: "CONFIRMED" },
         data: {
           status: "INVALIDATED",
           activeKey: null,
@@ -801,6 +821,7 @@ export async function removeConfirmedPick(
           invalidatedAt: new Date(),
         },
       });
+      if (updated.count !== 1) throw new DomainError(CONCURRENCY_MESSAGE);
       await addEvent(
         tx,
         pick.draftId,

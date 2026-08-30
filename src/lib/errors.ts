@@ -1,3 +1,5 @@
+import { ZodError } from "zod";
+
 /**
  * Erro de regra de negócio: mensagem segura para mostrar ao operador.
  * Qualquer outro erro vira mensagem genérica na UI (ver actionResult).
@@ -21,6 +23,16 @@ export async function actionResult<T>(fn: () => Promise<T>): Promise<ActionResul
     return { ok: true, data: await fn() };
   } catch (err) {
     if (err instanceof DomainError) return { ok: false, error: err.message };
+    if (err instanceof ZodError) {
+      const fieldErrors: Record<string, string[]> = {};
+      for (const issue of err.issues) {
+        const key = issue.path.join(".") || "_";
+        (fieldErrors[key] ??= []).push(issue.message);
+      }
+      const first = err.issues[0];
+      const where = first?.path.length ? ` (${first.path.join(".")})` : "";
+      return { ok: false, error: `Dados inválidos${where}: ${first?.message ?? "verifique os campos."}`, fieldErrors };
+    }
     if (isRedirectError(err)) throw err;
     console.error(err);
     return { ok: false, error: "Erro inesperado. Tente novamente." };

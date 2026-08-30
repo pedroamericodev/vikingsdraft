@@ -9,7 +9,8 @@ function toLivePick(p: BoardPick): LivePick {
   return {
     pickId: p.pickId,
     nickname: p.nickname,
-    name: p.name,
+    // Tela pública sem auth: só o nickname sai; nome completo fica no painel.
+    name: null,
     positions: p.positions,
     assignedPosition: p.assignedPosition,
     teamName: p.teamName,

@@ -34,15 +34,19 @@ export default async function DraftResultPage({ params }: PageProps<"/admin/draf
             <Link href={`/admin/draft/${draft.id}`} className={buttonVariants({ variant: "ghost" })}>
               <ArrowLeft aria-hidden /> Condução
             </Link>
-            <a href={`/api/admin/drafts/${draft.id}/export?format=csv`} className={buttonVariants({ variant: "outline" })}>
-              <Download aria-hidden /> Exportar CSV
-            </a>
-            <a href={`/api/admin/drafts/${draft.id}/export?format=json`} className={buttonVariants({ variant: "outline" })}>
-              <Download aria-hidden /> Exportar JSON
-            </a>
-            <Link href={`/admin/integracoes?draftId=${draft.id}`} className={buttonVariants()}>
-              <Plug aria-hidden /> Disponibilizar para ProClubsFC
-            </Link>
+            {draft.status === "FINISHED" ? (
+              <>
+                <a href={`/api/admin/drafts/${draft.id}/export?format=csv`} className={buttonVariants({ variant: "outline" })}>
+                  <Download aria-hidden /> Exportar CSV
+                </a>
+                <a href={`/api/admin/drafts/${draft.id}/export?format=json`} className={buttonVariants({ variant: "outline" })}>
+                  <Download aria-hidden /> Exportar JSON
+                </a>
+                <Link href={`/admin/integracoes?draftId=${draft.id}`} className={buttonVariants()}>
+                  <Plug aria-hidden /> Disponibilizar para ProClubsFC
+                </Link>
+              </>
+            ) : null}
           </>
         }
       />

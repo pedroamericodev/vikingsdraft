@@ -105,7 +105,7 @@ describe("configuração", () => {
 
     const res = await drawTeamOrder(draft.id, ACTOR);
     expect(res.status).toBe("READY");
-    expect(res.order.sort()).toEqual([a.id, b.id].sort());
+    expect([...res.order].sort()).toEqual([a.id, b.id].sort());
     const teams = await prisma.draftTeam.findMany({ where: { draftId: draft.id } });
     expect(teams.map((t) => t.draftOrder).sort()).toEqual([1, 2]);
 
@@ -217,7 +217,7 @@ describe("sorteio RANDOM", () => {
   it("respeita o alvo por time e pula times completos", async () => {
     const { draft } = await liveDraft({ teams: 2, target: 2 });
     for (let i = 0; i < 4; i++) await drawAndConfirm(draft.id);
-    await expect(drawPick(draft.id, randomUUID(), ACTOR)).rejects.toThrow(/atingiu o alvo/);
+    await expect(drawPick(draft.id, randomUUID(), ACTOR)).rejects.toThrow(/atingiram o alvo/);
     const board = await getDraftBoard(draft.id);
     expect(board!.teams.map((t) => t.confirmedCount)).toEqual([2, 2]);
   });
