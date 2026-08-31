@@ -258,7 +258,7 @@ export default async function PlayerProfilePage(props: PageProps<"/admin/jogador
 
 function Section({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <section className={`border border-line bg-bg-alt p-4 ${className ?? ""}`}>
+    <section className={`border-t border-line-strong pt-4 ${className ?? ""}`}>
       <h2 className="vl-title mb-3 text-lg">{title}</h2>
       {children}
     </section>

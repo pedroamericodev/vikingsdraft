@@ -279,7 +279,7 @@ export async function getEvaluationFormContext(
  * Cria uma avaliação NOVA (nunca sobrescreve). Efeito de status:
  * - primeira avaliação avança REGISTERED..TRYOUT_ACTIVE → EVALUATED;
  * - SECOND_EVALUATION + isSecond → EVALUATED (decisão continua humana).
- * Nunca rebaixa DRAFT_ELIGIBLE/RESERVE/etc.
+ * Nunca rebaixa status legado, reserva ou outros status decididos manualmente.
  */
 export async function createEvaluation(input: EvaluationInput, actor: string) {
   const reg = await prisma.tryoutRegistration.findUnique({

@@ -44,9 +44,9 @@ export function Field({
 
 export function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border border-line bg-bg-alt p-4">
-      <h2 className="vl-title mb-4 text-xl">{title}</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
-    </section>
+    <fieldset className="border-t border-line-strong pt-5 first:border-t-0 first:pt-0">
+      <legend className="vl-title mb-4 text-xl">{title}</legend>
+      <div className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">{children}</div>
+    </fieldset>
   );
 }

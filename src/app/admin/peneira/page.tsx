@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
 import { NoEventState } from "@/components/admin/no-event-state";
@@ -38,44 +37,33 @@ export default async function PeneiraPage() {
           action={newButton}
         />
       ) : (
-        <div className="border border-line">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-line hover:bg-transparent">
-                <TableHead>Sessão</TableHead>
-                <TableHead>Data</TableHead>
-                <TableHead>Hora</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Convocados</TableHead>
-                <TableHead className="text-right text-ok">Presentes</TableHead>
-                <TableHead className="text-right text-danger">Ausentes</TableHead>
-                <TableHead className="text-right">Pendentes</TableHead>
-                <TableHead className="text-right">Partidas</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sessions.map((s) => (
-                <TableRow key={s.id} className="border-line">
-                  <TableCell>
-                    <Link href={`/admin/peneira/sessoes/${s.id}`} className="font-semibold hover:text-brand-soft">
-                      {s.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{formatDate(s.date)}</TableCell>
-                  <TableCell className="font-mono text-xs">{s.startTime ?? "—"}</TableCell>
-                  <TableCell>
-                    <SessionStatusBadge status={s.status} />
-                  </TableCell>
-                  <TableCell className="text-right font-mono">{s.called}</TableCell>
-                  <TableCell className="text-right font-mono">{s.present}</TableCell>
-                  <TableCell className="text-right font-mono">{s.absent}</TableCell>
-                  <TableCell className="text-right font-mono">{s.pending}</TableCell>
-                  <TableCell className="text-right font-mono">{s.matches}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <section aria-label="Sessões de peneira" className="divide-y divide-line border-y border-line">
+          {sessions.map((s) => (
+            <Link
+              key={s.id}
+              href={`/admin/peneira/sessoes/${s.id}`}
+              className="group grid gap-x-5 gap-y-3 px-1 py-4 transition-colors hover:bg-surface-hover sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] sm:items-center sm:px-3"
+            >
+              <div className="flex items-baseline gap-2 font-mono text-xs text-text-dim sm:block">
+                <span className="block text-text">{formatDate(s.date)}</span>
+                <span>{s.startTime ?? "Horário a definir"}</span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="truncate font-semibold group-hover:text-brand-soft">{s.name}</span>
+                  <SessionStatusBadge status={s.status} />
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-3 font-mono text-[10px] tracking-wide text-text-faint uppercase">
+                  <span>{s.called} convocados</span>
+                  <span className="text-ok">{s.present} presentes</span>
+                  <span className="text-danger">{s.absent} ausentes</span>
+                  <span>{s.pending} pendentes</span>
+                </div>
+              </div>
+              <span className="font-mono text-xs text-text-dim sm:text-right">{s.matches} partida{s.matches === 1 ? "" : "s"}</span>
+            </Link>
+          ))}
+        </section>
       )}
     </div>
   );

@@ -14,7 +14,7 @@ export function ProgressBar({
 }) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
   return (
-    <div className={cn("border-t border-line-strong pt-3", className)}>
+    <div className={cn("border-l-2 border-brand/70 pl-3", className)}>
       <div className="flex items-baseline justify-between gap-3">
         <div className="font-display text-2xl leading-none font-extrabold uppercase">
           {value} <span className="text-text-faint">/ {total}</span>{" "}

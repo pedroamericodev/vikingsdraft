@@ -108,7 +108,7 @@ export function ImportCsv() {
 
 function ImportSummary({ result }: { result: ImportResult }) {
   return (
-    <div className="border border-line bg-bg-alt p-4">
+    <section className="border-t border-line-strong pt-4">
       <div className="vl-eyebrow mb-3">Importação concluída</div>
       <div className="grid grid-cols-3 gap-2">
         <StatTile value={result.total} label="Enviadas" />
@@ -129,7 +129,7 @@ function ImportSummary({ result }: { result: ImportResult }) {
           Ver jogadores
         </Link>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -147,7 +147,7 @@ function PreviewTable({ preview, onConfirm, pending }: { preview: ImportPreview;
 
       {preview.total > 0 ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-bg-alt px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line-strong py-3">
             <div className="font-display text-xl font-extrabold uppercase">
               {preview.total} linhas · <span className="text-ok">{preview.valid} válidas</span> ·{" "}
               <span className={preview.invalid > 0 ? "text-danger" : "text-text-dim"}>{preview.invalid} inválidas</span>
@@ -161,7 +161,7 @@ function PreviewTable({ preview, onConfirm, pending }: { preview: ImportPreview;
             <p className="text-xs text-text-faint">Colunas ignoradas: {preview.unknownColumns.join(", ")}</p>
           ) : null}
 
-          <div className="border border-line bg-bg-alt">
+          <div className="border-y border-line">
             <Table className="text-xs">
               <TableHeader>
                 <TableRow className="border-line hover:bg-transparent">

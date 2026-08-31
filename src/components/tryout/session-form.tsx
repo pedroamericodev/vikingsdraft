@@ -33,7 +33,11 @@ export function SessionForm({ defaultDate }: { defaultDate: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="max-w-xl space-y-4 border border-line bg-bg-alt p-5">
+    <form onSubmit={onSubmit} className="max-w-xl space-y-5 border-y border-line bg-bg-alt py-5 sm:px-5">
+      <div>
+        <div className="vl-eyebrow">Preparação</div>
+        <p className="mt-1 text-sm text-text-dim">Defina o encontro antes de abrir a convocação.</p>
+      </div>
       <div className="space-y-1.5">
         <Label htmlFor="name">Nome</Label>
         <Input id="name" name="name" required minLength={2} placeholder="Sessão 1 — Goleiros e defesa" autoFocus />
@@ -52,7 +56,7 @@ export function SessionForm({ defaultDate }: { defaultDate: string }) {
         <Label htmlFor="notes">Notas internas</Label>
         <Textarea id="notes" name="notes" rows={3} placeholder="Servidor, lobby, quem organiza..." />
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex justify-end gap-2 border-t border-line pt-4">
         <Button type="button" variant="outline" onClick={() => router.back()} disabled={pending}>
           Cancelar
         </Button>

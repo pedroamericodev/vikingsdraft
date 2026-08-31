@@ -2,6 +2,7 @@ import { prisma, type Db } from "@/lib/prisma";
 import { DomainError } from "@/lib/errors";
 import {
   canTransition,
+  isLegacyRegistrationStatus,
   REGISTRATION_STATUS_LABELS,
   registrationStatusSchema,
   type RegistrationStatus,
@@ -32,6 +33,9 @@ export async function changeRegistrationStatus(input: ChangeStatusInput, db: Db 
     const from = registrationStatusSchema.parse(reg.status);
     const to = input.newStatus;
     if (from === to) return reg;
+    if (isLegacyRegistrationStatus(to)) {
+      throw new DomainError("\"Apto ao Draft\" é um status legado e não pode mais ser aplicado.", "LEGACY_STATUS");
+    }
     if (!input.force && !canTransition(from, to)) {
       throw new DomainError(
         `Transição inválida: ${REGISTRATION_STATUS_LABELS[from]} → ${REGISTRATION_STATUS_LABELS[to]}.`,
@@ -71,7 +75,7 @@ export async function changeRegistrationStatus(input: ChangeStatusInput, db: Db 
 /**
  * Avança o status apenas se ele ainda estiver "atrás" no fluxo. Usado por
  * eventos automáticos (check-in, primeira avaliação) que não devem rebaixar um
- * status decidido manualmente (ex.: já DRAFT_ELIGIBLE).
+ * status decidido manualmente ou preservado por histórico.
  */
 export async function advanceRegistrationStatus(
   registrationId: string,

@@ -54,7 +54,8 @@ export type PositionStats = {
   evaluated: number;
   /** Ativos ainda sem avaliação. */
   pending: number;
-  eligible: number;
+  /** Ativos e, portanto, automaticamente incluídos no pool do Draft. */
+  active: number;
 };
 
 /** Contagens por posição primária, na ordem fixa de POSITIONS. */
@@ -69,16 +70,16 @@ export async function getPositionStats(eventId: string): Promise<PositionStats[]
   });
 
   const map = new Map<Position, PositionStats>(
-    POSITIONS.map((p) => [p, { position: p, registered: 0, evaluated: 0, pending: 0, eligible: 0 }]),
+    POSITIONS.map((p) => [p, { position: p, registered: 0, evaluated: 0, pending: 0, active: 0 }]),
   );
   for (const r of rows) {
     const stat = map.get(r.primaryPosition as Position);
     if (!stat) continue;
     stat.registered++;
+    if (isActive(r.status)) stat.active++;
     const hasEval = r._count.evaluations > 0;
     if (hasEval) stat.evaluated++;
     else if (isActive(r.status)) stat.pending++;
-    if (r.status === "DRAFT_ELIGIBLE") stat.eligible++;
   }
   return POSITIONS.map((p) => map.get(p)!);
 }
@@ -138,7 +139,6 @@ export const PENDENCY_KEYS = [
   "noEvaluation",
   "secondEvaluation",
   "confirmedNoSession",
-  "eligibleNoDraft",
   "presentNoTeam",
 ] as const;
 export type PendencyKey = (typeof PENDENCY_KEYS)[number];
@@ -149,7 +149,6 @@ export const PENDENCY_LABELS: Record<PendencyKey, { title: string; description: 
   noEvaluation: { title: "Sem avaliação", description: "Ativos que já jogaram mas não têm avaliação." },
   secondEvaluation: { title: "Segunda avaliação", description: "Marcados para reavaliação." },
   confirmedNoSession: { title: "Confirmados sem sessão", description: "Confirmados que ainda não foram convocados." },
-  eligibleNoDraft: { title: "Aptos sem Draft", description: "Aptos ao Draft sem pick confirmado." },
   presentNoTeam: { title: "Presentes sem time de teste", description: "Presentes numa sessão sem entrar em partida dela." },
 };
 
@@ -195,7 +194,6 @@ export async function getPendencies(eventId: string): Promise<Pendencies> {
     noEvaluation: [],
     secondEvaluation: [],
     confirmedNoSession: [],
-    eligibleNoDraft: [],
     presentNoTeam: [],
   };
 
@@ -222,7 +220,6 @@ export async function getPendencies(eventId: string): Promise<Pendencies> {
     if (active && matches >= 1 && r._count.evaluations === 0) out.noEvaluation.push(item(`${matches} partida(s)`));
     if (status.data === "SECOND_EVALUATION") out.secondEvaluation.push(item());
     if (status.data === "CONFIRMED" && r._count.sessionPlayers === 0) out.confirmedNoSession.push(item());
-    if (status.data === "DRAFT_ELIGIBLE" && r._count.draftPicks === 0) out.eligibleNoDraft.push(item());
 
     if (r.sessionPlayers.length > 0) {
       const playedSessions = new Set(r.matchPlayers.map((m) => m.match.sessionId));

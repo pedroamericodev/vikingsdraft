@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { POSITION_LABELS, POSITION_SHORT, POSITIONS, type Position, type PositionSet } from "@/domain/positions";
 import { DRAFT_STATUS_LABELS, type DraftMode, type DraftStatus } from "@/domain/statuses";
@@ -73,6 +73,8 @@ function Eyebrow({ children, accent = false }: { children: React.ReactNode; acce
  */
 export function LiveBoard({ state }: { state: LiveState }) {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
+  const reveal = reduceMotion ? { duration: 0 } : REVEAL;
 
   useEffect(() => {
     const tick = () => {
@@ -124,14 +126,15 @@ export function LiveBoard({ state }: { state: LiveState }) {
         </div>
 
         <div className="flex flex-col items-center justify-center border-x border-line px-[clamp(16px,2vw,40px)] text-center">
+          <div aria-live="polite" aria-atomic="true">
           <AnimatePresence mode="wait">
             {featured ? (
               <motion.div
                 key={featured.pickId + featured.status}
                 initial={{ opacity: 0, y: 32, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -16, transition: { duration: 0.25 } }}
-                transition={REVEAL}
+                exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -16, transition: { duration: 0.25 } }}
+                transition={reveal}
                 className="flex w-full flex-col items-center"
               >
                 <Eyebrow accent={featured.status === "PENDING"}>
@@ -166,13 +169,14 @@ export function LiveBoard({ state }: { state: LiveState }) {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={REVEAL}
+                transition={reveal}
                 className="font-display text-[clamp(28px,3vw,48px)] font-bold text-text-dim uppercase"
               >
                 {state.status === "FINISHED" ? "Draft encerrado" : "Aguardando sorteio"}
               </motion.div>
             )}
           </AnimatePresence>
+          </div>
 
           {state.lastConfirmed && featured && state.lastConfirmed.pickId !== featured.pickId ? (
             <div className="mt-10 border-t border-line pt-4">
@@ -232,7 +236,7 @@ export function LiveBoard({ state }: { state: LiveState }) {
                       key={p.pickId}
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={REVEAL}
+                      transition={reveal}
                       className="flex items-center justify-between gap-2 text-sm"
                     >
                       <span className="truncate font-semibold">{p.nickname}</span>

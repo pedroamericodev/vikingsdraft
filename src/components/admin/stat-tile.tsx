@@ -15,17 +15,23 @@ export function StatTile({
   className?: string;
 }) {
   return (
-    <div className={cn("border border-line bg-black/25 px-4 py-3", className)}>
+    <div
+      className={cn(
+        "border border-line border-t-2 border-t-text-faint/50 bg-bg-alt px-4 py-3 transition-colors hover:bg-surface-hover",
+        accent && "border-t-brand",
+        className,
+      )}
+    >
       <div
         className={cn(
-          "font-display text-[clamp(26px,3vw,36px)] leading-[0.9] font-extrabold uppercase",
+          "font-display text-[clamp(30px,3.2vw,42px)] leading-[0.85] font-bold uppercase tabular-nums",
           accent ? "text-brand-soft" : "text-text",
         )}
       >
         {value}
       </div>
-      <div className="mt-1.5 text-[10px] font-semibold tracking-[0.16em] text-text-dim uppercase">{label}</div>
-      {hint ? <div className="mt-1 text-xs text-text-faint">{hint}</div> : null}
+      <div className="mt-2 font-mono text-[9px] font-semibold tracking-[0.1em] text-text-dim uppercase">{label}</div>
+      {hint ? <div className="mt-1 text-[11px] text-text-faint">{hint}</div> : null}
     </div>
   );
 }

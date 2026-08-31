@@ -66,11 +66,14 @@ export function CallupPanel({
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid gap-8 xl:grid-cols-2">
       <section className="min-w-0">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="vl-eyebrow">
-            Disponíveis <span className="font-mono text-text-faint">{callable.length}</span>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <div className="vl-eyebrow">
+              Disponíveis <span className="font-mono text-text-faint">{callable.length}</span>
+            </div>
+            <p className="mt-1 text-xs text-text-faint">Selecione a lista para esta sessão.</p>
           </div>
           <Button size="sm" disabled={pending || selected.size === 0 || !canCallUp} onClick={() => callUp([...selected])}>
             Convocar selecionados ({selected.size})
@@ -83,7 +86,7 @@ export function CallupPanel({
             description={filtered ? "Nenhuma inscrição bate com o filtro." : "Todas as inscrições ativas já estão convocadas."}
           />
         ) : (
-          <div className="border border-line">
+          <div className="border-y border-line">
             <Table>
               <TableHeader>
                 <TableRow className="border-line hover:bg-transparent">
@@ -148,15 +151,18 @@ export function CallupPanel({
       </section>
 
       <section className="min-w-0">
-        <div className="mb-2 flex h-7 items-center">
-          <div className="vl-eyebrow">
-            Convocados <span className="font-mono text-text-faint">{called.length}</span>
+        <div className="mb-3 flex h-9 items-center">
+          <div>
+            <div className="vl-eyebrow">
+              Convocados <span className="font-mono text-text-faint">{called.length}</span>
+            </div>
+            <p className="mt-1 text-xs text-text-faint">Prontos para registrar presença.</p>
           </div>
         </div>
         {called.length === 0 ? (
           <EmptyState title="Sem convocados" description="Selecione jogadores na lista ao lado." />
         ) : (
-          <div className="border border-line">
+          <div className="border-y border-line">
             <Table>
               <TableHeader>
                 <TableRow className="border-line hover:bg-transparent">

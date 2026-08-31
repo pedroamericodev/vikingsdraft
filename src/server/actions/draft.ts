@@ -9,8 +9,10 @@ import { compositionSchema } from "@/domain/draft";
 import { requireCurrentEvent } from "@/server/services/events";
 import {
   addTeam,
+  autoDrawTeams,
   confirmPick,
   createDraft,
+  deleteDraft,
   drawPick,
   drawTeamOrder,
   finishDraft,
@@ -45,6 +47,8 @@ const teamSchema = z.object({
   captain: z.string().trim().optional().nullable(),
 });
 
+const autoDrawSchema = z.object({ teamCount: z.number().int().min(2).max(12) });
+
 const invalidateSchema = z.object({
   reason: invalidationReasonSchema,
   note: z.string().trim().max(500).optional().nullable(),
@@ -76,6 +80,15 @@ export async function createDraftAction(input: z.input<typeof createDraftSchema>
   });
 }
 
+export async function deleteDraftAction(draftId: string) {
+  return actionResult(async () => {
+    const actor = await requireAdmin();
+    await deleteDraft(draftId, actor);
+    revalidatePath("/admin/draft");
+    return undefined;
+  });
+}
+
 export async function updateDraftSettingsAction(draftId: string, input: z.input<typeof settingsSchema>) {
   return actionResult(async () => {
     const actor = await requireAdmin();
@@ -92,6 +105,15 @@ export async function addTeamAction(draftId: string, input: z.input<typeof teamS
     const team = await addTeam(draftId, teamSchema.parse(input), actor);
     revalidateDraft(draftId);
     return { id: team.id };
+  });
+}
+
+export async function autoDrawTeamsAction(draftId: string, input: z.input<typeof autoDrawSchema>) {
+  return actionResult(async () => {
+    const actor = await requireAdmin();
+    const result = await autoDrawTeams(draftId, autoDrawSchema.parse(input).teamCount, actor);
+    revalidateDraft(draftId);
+    return result;
   });
 }
 

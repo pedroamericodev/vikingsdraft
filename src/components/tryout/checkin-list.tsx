@@ -75,7 +75,7 @@ export function CheckinList({ sessionId, players }: { sessionId: string; players
 
   return (
     <div>
-      <div className="sticky top-14 z-10 -mx-1 mb-3 flex flex-wrap items-center gap-3 border-b border-line bg-bg px-1 py-2">
+      <div className="sticky top-[96px] z-10 mb-3 flex flex-wrap items-center gap-3 border-y border-line bg-bg-alt px-1 py-2.5 sm:px-3">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-text-faint" aria-hidden />
           <Input
@@ -91,7 +91,7 @@ export function CheckinList({ sessionId, players }: { sessionId: string; players
           <input type="checkbox" className="size-4 accent-brand" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} />
           Só pendentes
         </label>
-        <div className="ml-auto flex items-center gap-4 font-mono text-xs">
+        <div className="ml-auto flex items-center gap-3 font-mono text-xs sm:gap-4 sm:border-l sm:border-line sm:pl-4">
           <span className="text-ok">
             {counts.present} <span className="text-text-faint">presentes</span>
           </span>
@@ -107,14 +107,14 @@ export function CheckinList({ sessionId, players }: { sessionId: string; players
       {visible.length === 0 ? (
         <p className="px-2 py-6 text-center text-sm text-text-dim">Nenhum convocado bate com a busca.</p>
       ) : (
-        <ul className="divide-y divide-line border border-line">
+        <ul className="divide-y divide-line border-y border-line">
           {visible.map((p) => {
             const inactive = INACTIVE_REGISTRATION_STATUSES.includes(p.status);
             return (
               <li
                 key={p.id}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2",
+                  "flex items-center gap-3 px-1 py-2 sm:px-3",
                   p.attendance === "PRESENT" && "bg-ok/5",
                   p.attendance === "ABSENT" && "bg-danger/5",
                 )}

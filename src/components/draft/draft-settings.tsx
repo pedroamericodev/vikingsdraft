@@ -8,11 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { POSITION_SHORT, POSITIONS, type Position } from "@/domain/positions";
-import { DRAFT_MODE_LABELS, DRAFT_MODES, type DraftMode } from "@/domain/statuses";
+import { findFormation, formationComposition, FORMATION_IDS, type FormationId } from "@/domain/formations";
+import type { DraftMode } from "@/domain/statuses";
 import { compositionTotal, type Composition } from "@/domain/draft";
 import type { BoardTeam } from "@/server/services/draft";
 import {
   addTeamAction,
+  autoDrawTeamsAction,
   drawOrderAction,
   removeTeamAction,
   updateDraftSettingsAction,
@@ -23,14 +25,13 @@ import { NativeSelect } from "./native-select";
 type Props = {
   draft: { id: string; name: string; mode: DraftMode; targetPerTeam: number | null; composition: Composition };
   teams: BoardTeam[];
+  poolTotal: number;
 };
 
 function SettingsForm({ draft }: { draft: Props["draft"] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState(draft.name);
-  const [mode, setMode] = useState<DraftMode>(draft.mode);
-  const [target, setTarget] = useState(draft.targetPerTeam ? String(draft.targetPerTeam) : "");
   const [composition, setComposition] = useState<Record<Position, string>>(
     () => Object.fromEntries(POSITIONS.map((p) => [p, String(draft.composition[p] ?? 0)])) as Record<Position, string>,
   );
@@ -39,7 +40,7 @@ function SettingsForm({ draft }: { draft: Props["draft"] }) {
     POSITIONS.map((p) => [p, Math.max(0, Number(composition[p]) || 0)]),
   );
   const total = compositionTotal(compositionValue);
-  const targetNumber = target ? Number(target) : null;
+  const selectedFormation = findFormation(compositionValue) ?? "CUSTOM";
 
   return (
     <form
@@ -49,8 +50,8 @@ function SettingsForm({ draft }: { draft: Props["draft"] }) {
         startTransition(async () => {
           const res = await updateDraftSettingsAction(draft.id, {
             name,
-            mode,
-            targetPerTeam: targetNumber,
+            mode: "BALANCED",
+            targetPerTeam: 11,
             composition: compositionValue,
           });
           if (!res.ok) toast.error(res.error);
@@ -61,7 +62,7 @@ function SettingsForm({ draft }: { draft: Props["draft"] }) {
         });
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-[1fr_180px_120px]">
+      <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
         <div className="space-y-1.5">
           <Label htmlFor="cfg-name" className="vl-eyebrow">
             Nome
@@ -69,65 +70,57 @@ function SettingsForm({ draft }: { draft: Props["draft"] }) {
           <Input id="cfg-name" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="cfg-mode" className="vl-eyebrow">
-            Modo
+          <Label className="vl-eyebrow">
+            Regra do sorteio
           </Label>
-          <NativeSelect id="cfg-mode" value={mode} onChange={(e) => setMode(e.target.value as DraftMode)}>
-            {DRAFT_MODES.map((m) => (
-              <option key={m} value={m}>
-                {DRAFT_MODE_LABELS[m]}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="cfg-target" className="vl-eyebrow">
-            Alvo por time
-          </Label>
-          <Input
-            id="cfg-target"
-            type="number"
-            min={1}
-            max={50}
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            placeholder="sem limite"
-          />
+          <div className="flex h-9 items-center border border-line bg-black/20 px-3 text-sm text-text-dim">
+            Por posição · 11 jogadores
+          </div>
         </div>
       </div>
 
-      {mode === "BALANCED" ? (
-        <div>
-          <div className="mb-2 flex items-baseline justify-between">
-            <span className="vl-eyebrow">Composição por posição</span>
-            <span className="text-xs text-text-faint">
-              {total} vagas na composição
-              {targetNumber != null && total !== targetNumber ? ` · alvo ${targetNumber}` : ""}
-            </span>
+      <div>
+          <div className="mb-3 grid gap-3 sm:grid-cols-[180px_1fr] sm:items-end">
+            <div className="space-y-1.5">
+              <Label htmlFor="draft-formation" className="vl-eyebrow">
+                Formação
+              </Label>
+              <NativeSelect
+                id="draft-formation"
+                value={selectedFormation}
+                onChange={(e) => {
+                  if (e.target.value === "CUSTOM") return;
+                  const preset = formationComposition(e.target.value as FormationId);
+                  setComposition(
+                    Object.fromEntries(POSITIONS.map((p) => [p, String(preset[p])])) as Record<Position, string>,
+                  );
+                }}
+              >
+                {FORMATION_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+                <option value="CUSTOM">Personalizada</option>
+              </NativeSelect>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="vl-eyebrow">Composição automática</span>
+              <span className="text-xs text-text-faint">{total} vagas</span>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {POSITIONS.map((p) => (
-              <label key={p} className="flex flex-col gap-1 border border-line bg-black/20 p-2">
-                <span className="font-mono text-[10px] font-semibold tracking-wider text-text-dim uppercase">
-                  {POSITION_SHORT[p]}
-                </span>
-                <Input
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={composition[p]}
-                  onChange={(e) => setComposition((c) => ({ ...c, [p]: e.target.value }))}
-                  className="h-7 px-1.5 text-center font-display text-lg font-bold"
-                />
-              </label>
+          <div className="flex flex-wrap gap-2">
+            {POSITIONS.filter((p) => (compositionValue[p] ?? 0) > 0).map((p) => (
+              <div key={p} className="border border-line bg-black/20 px-3 py-2 font-mono text-xs font-semibold">
+                {compositionValue[p]} {POSITION_SHORT[p]}
+              </div>
             ))}
           </div>
           <p className="mt-2 text-xs text-text-faint">
             O sorteio prioriza quem joga a posição em falta como primária, depois secundária, depois terciária. Nota de
             avaliação nunca entra.
           </p>
-        </div>
-      ) : null}
+      </div>
 
       <Button type="submit" size="sm" disabled={pending}>
         Salvar configuração
@@ -201,12 +194,13 @@ function TeamRow({ draftId, team }: { draftId: string; team: BoardTeam }) {
   );
 }
 
-function TeamsEditor({ draftId, teams }: { draftId: string; teams: BoardTeam[] }) {
+function TeamsEditor({ draftId, teams, poolTotal }: { draftId: string; teams: BoardTeam[]; poolTotal: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState("");
   const [shortName, setShortName] = useState("");
   const [captain, setCaptain] = useState("");
+  const [teamCount, setTeamCount] = useState("2");
   const ordered = teams.every((t) => t.draftOrder != null) && teams.length >= 2;
 
   return (
@@ -250,7 +244,50 @@ function TeamsEditor({ draftId, teams }: { draftId: string; teams: BoardTeam[] }
           </tbody>
         </table>
       ) : (
-        <p className="text-sm text-text-dim">Nenhum time ainda. Cadastre pelo menos dois.</p>
+        <div className="space-y-3 border border-brand/40 bg-brand/5 p-3">
+          <div>
+            <div className="vl-eyebrow text-brand-soft">Sorteio automático</div>
+            <p className="mt-1 text-xs text-text-dim">
+              Gera nomes aleatórios e monta os times pela formação. Se faltar uma posição, usa um jogador humano restante e sinaliza o improviso.
+            </p>
+            <p className="mt-2 text-sm font-semibold text-brand-soft">
+              {Math.floor(poolTotal / 11)} times completos por quantidade · {poolTotal} jogadores disponíveis
+            </p>
+          </div>
+          <div className="flex items-end gap-2">
+            <div className="w-28 space-y-1">
+              <Label htmlFor="auto-team-count" className="vl-eyebrow">
+                Qtd. times
+              </Label>
+              <Input
+                id="auto-team-count"
+                type="number"
+                min={2}
+                max={12}
+                value={teamCount}
+                onChange={(e) => setTeamCount(e.target.value)}
+                className="h-8"
+              />
+            </div>
+            <Button
+              type="button"
+              disabled={pending || Number(teamCount) < 2 || Number(teamCount) > 12}
+              onClick={() =>
+                startTransition(async () => {
+                  const result = await autoDrawTeamsAction(draftId, { teamCount: Number(teamCount) });
+                  if (!result.ok) {
+                    toast.error(result.error);
+                    return;
+                  }
+                  toast.success(`${result.data.teamCount} times montados · ${result.data.outOfPosition} improvisos por posição.`);
+                  router.refresh();
+                })
+              }
+            >
+              Sortear times por posição
+            </Button>
+          </div>
+        </div>
       )}
 
       <form
@@ -302,7 +339,7 @@ function TeamsEditor({ draftId, teams }: { draftId: string; teams: BoardTeam[] }
 }
 
 /** Configuração editável (SETUP/READY). Em LIVE+ a página mostra só leitura. */
-export function DraftSettings({ draft, teams }: Props) {
+export function DraftSettings({ draft, teams, poolTotal }: Props) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="border border-line bg-bg-alt p-4">
@@ -311,7 +348,7 @@ export function DraftSettings({ draft, teams }: Props) {
       </section>
       <section className="border border-line bg-bg-alt p-4">
         <h2 className="vl-title mb-4 text-xl">Times e ordem</h2>
-        <TeamsEditor draftId={draft.id} teams={teams} />
+        <TeamsEditor draftId={draft.id} teams={teams} poolTotal={poolTotal} />
       </section>
     </div>
   );

@@ -58,7 +58,7 @@ export default async function EvaluationDetailPage({ params }: PageProps<"/admin
         <div>
           <PlayerHeader registration={registration} summary={summarizeEvaluations(history)} />
 
-          <dl className="mb-6 grid grid-cols-2 gap-x-4 gap-y-2 border border-line bg-bg-alt p-4 text-sm sm:grid-cols-5">
+          <dl className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3 border-y border-line py-3 text-sm sm:grid-cols-5">
             {meta.map(([k, v]) => (
               <div key={k}>
                 <dt className="vl-eyebrow">{k}</dt>

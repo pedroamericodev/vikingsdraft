@@ -11,13 +11,14 @@ import {
 import type { Rng } from "@/domain/rng";
 import type { PoolEntry } from "./pool";
 import { pickRandom, type DrawResult } from "./random";
+import { FORMATIONS } from "@/domain/formations";
 
 /** Quantos jogadores de cada posição um time deve ter (modo BALANCED). */
 export type Composition = Partial<Record<Position, number>>;
 
 export const compositionSchema = z.partialRecord(positionSchema, z.number().int().min(0).max(30));
 
-export const DEFAULT_COMPOSITION: Composition = { GK: 1, CB: 2, CDM: 1, MID: 2, WING: 2, ST: 2 };
+export const DEFAULT_COMPOSITION: Composition = { ...FORMATIONS["3-5-2"] };
 
 /** JSON do banco → Composition. Inválido/ausente cai no padrão. */
 export function parseComposition(raw: string | null | undefined): Composition {

@@ -31,7 +31,7 @@ export function MatchCreateForm({ sessionId, nextNumber, disabled }: { sessionId
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-2 border border-line bg-bg-alt p-3">
+    <form onSubmit={onSubmit} className="space-y-2 border-y border-line bg-bg-alt py-3 sm:px-3">
       <div className="vl-eyebrow">Nova partida</div>
       <Input name="name" placeholder={`Partida ${nextNumber}`} maxLength={80} aria-label="Nome da partida" />
       <div className="grid grid-cols-2 gap-2">

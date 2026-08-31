@@ -1,15 +1,23 @@
 import { POSITIONS, type Position, type PositionSet } from "@/domain/positions";
+import {
+  INACTIVE_REGISTRATION_STATUSES,
+  REGISTRATION_STATUSES,
+  type RegistrationStatus,
+} from "@/domain/statuses";
 
 /**
- * Pool de sorteio = inscrições do evento com status apto (DRAFT_ELIGIBLE) que
- * ainda não têm pick ativo (PENDING/CONFIRMED) neste draft.
+ * Pool de sorteio = todas as inscrições ativas do evento que ainda não têm
+ * pick ativo (PENDING/CONFIRMED) neste draft. Só ficam de fora jogadores que
+ * já saíram do processo.
  *
  * A NOTA DE AVALIAÇÃO NUNCA ENTRA NO SORTEIO. Este módulo (e todo
  * src/domain/draft) só conhece identificador e posições declaradas no
  * cadastro; não lê Evaluation nem overall. O balanceamento usa apenas
  * posição/nível — nunca desempenho.
  */
-export const POOL_STATUSES = ["DRAFT_ELIGIBLE"] as const;
+export const POOL_STATUSES: readonly RegistrationStatus[] = REGISTRATION_STATUSES.filter(
+  (status) => !INACTIVE_REGISTRATION_STATUSES.includes(status),
+);
 
 export type PoolEntry = PositionSet & { registrationId: string };
 

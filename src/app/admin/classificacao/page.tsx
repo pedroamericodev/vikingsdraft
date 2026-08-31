@@ -40,11 +40,11 @@ export default async function RankingPage({ searchParams }: PageProps<"/admin/cl
       <PageHeader
         eyebrow={event.name}
         title="Classificação"
-        description="Ranking de apoio por média das avaliações. A decisão de aprovar, reservar ou cortar é sempre humana: nada muda de status automaticamente."
+        description="Leitura de desempenho para orientar reavaliação, reserva e corte. O ranking não altera status automaticamente."
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Filtro por posição" className="flex flex-wrap gap-1">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line pb-3">
+        <nav aria-label="Filtro por posição" className="flex flex-wrap gap-x-4 gap-y-2">
           {tabs.map((t) => {
             const active = t.value === position;
             return (
@@ -52,8 +52,8 @@ export default async function RankingPage({ searchParams }: PageProps<"/admin/cl
                 key={t.label}
                 href={href(t.value, byPlayed)}
                 className={cn(
-                  "border px-3 py-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors",
-                  active ? "border-brand bg-brand/15 text-brand-bright" : "border-line-strong text-text-dim hover:border-white hover:text-text",
+                  "border-b-2 pb-1 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors",
+                  active ? "border-brand text-brand-bright" : "border-transparent text-text-dim hover:border-text-faint hover:text-text",
                 )}
               >
                 {t.label}
@@ -65,8 +65,8 @@ export default async function RankingPage({ searchParams }: PageProps<"/admin/cl
           href={href(position, !byPlayed)}
           aria-pressed={byPlayed}
           className={cn(
-            "border px-3 py-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors",
-            byPlayed ? "border-ok/60 bg-ok/10 text-ok" : "border-line-strong text-text-dim hover:border-white hover:text-text",
+            "text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors",
+            byPlayed ? "text-ok" : "text-text-dim hover:text-text",
           )}
           title="Com o toggle ligado, o filtro usa a posição jogada nas avaliações em vez da posição primária da inscrição."
         >

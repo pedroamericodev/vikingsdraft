@@ -39,11 +39,11 @@ export function EvaluationHistory({
 
   return (
     <div className={cn("text-sm", className)}>
-      <ul className="divide-y divide-line border border-line">
+      <ul className="divide-y divide-line border-y border-line">
         {active.map((e) => {
           const line = formatEvaluationLine(e);
           const content = (
-            <span className="flex items-center justify-between gap-3 px-3 py-1.5">
+            <span className="flex items-center justify-between gap-3 py-2">
               <span className="font-mono text-[13px]">{line}</span>
               {e.isSecond ? <span className="vl-eyebrow text-warn">2ª</span> : null}
             </span>
@@ -61,7 +61,7 @@ export function EvaluationHistory({
           );
         })}
       </ul>
-      <div className="mt-1.5 flex items-center justify-between px-3 text-xs text-text-dim">
+      <div className="mt-2 flex items-center justify-between text-xs text-text-dim">
         <span>
           {summary.count} {summary.count === 1 ? "avaliação" : "avaliações"}
         </span>

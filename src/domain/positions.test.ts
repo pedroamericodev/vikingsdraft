@@ -16,7 +16,10 @@ describe("positions", () => {
     expect(parsePosition("ALA OU PONTA")).toBe("WING");
     expect(parsePosition("Atacante ")).toBe("ST");
     expect(parsePosition("—")).toBeNull();
-    expect(parsePosition("lateral")).toBeNull();
+    expect(parsePosition("lateral")).toBe("FB");
+    expect(parsePosition("LD")).toBe("FB");
+    expect(parsePosition("MEI")).toBe("CAM");
+    expect(parsePosition("PD")).toBe("RW");
   });
 
   it("nível por prioridade: primária > secundária > terciária", () => {

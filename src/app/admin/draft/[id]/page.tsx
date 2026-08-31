@@ -6,12 +6,12 @@ import { NoEventState } from "@/components/admin/no-event-state";
 import { buttonVariants } from "@/components/ui/button";
 import { POSITION_SHORT, POSITIONS } from "@/domain/positions";
 import { DRAFT_MODE_LABELS } from "@/domain/statuses";
-import { DraftControls } from "@/components/draft/draft-controls";
+import { DraftOperationalBar } from "@/components/draft/draft-operational-bar";
 import { DraftSettings } from "@/components/draft/draft-settings";
 import { DrawCard } from "@/components/draft/draw-card";
+import { DraftWorkspace } from "@/components/draft/draft-workspace";
 import { EventLog } from "@/components/draft/event-log";
 import { StatePanel } from "@/components/draft/state-panel";
-import { TeamColumns } from "@/components/draft/team-columns";
 import { getCurrentEvent } from "@/server/services/events";
 import { getDraftBoard } from "@/server/services/draft";
 
@@ -50,25 +50,16 @@ export default async function DraftPage({ params }: PageProps<"/admin/draft/[id]
             >
               <ExternalLink aria-hidden /> Abrir Draft Live
             </a>
-            <DraftControls draftId={draft.id} status={draft.status} hasPending={board.pendingPick != null} />
           </>
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <StatePanel board={board} />
-        <div className="flex flex-col gap-4">
-          {running ? (
-            <DrawCard
-              draftId={draft.id}
-              status={draft.status}
-              mode={draft.mode}
-              pendingPick={board.pendingPick}
-              currentTeamName={board.currentTeam?.name ?? null}
-              poolTotal={board.pool.total}
-            />
-          ) : null}
-          {editable ? (
+      <DraftOperationalBar board={board} />
+
+      {editable ? (
+        <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <StatePanel board={board} />
+          <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-3 border border-line bg-bg-alt px-4 py-3 text-sm">
               <span>
                 <span className="vl-eyebrow">Pool</span> <span className="font-display text-2xl font-extrabold">{board.pool.total}</span>
@@ -84,8 +75,6 @@ export default async function DraftPage({ params }: PageProps<"/admin/draft/[id]
                 <span className="font-display text-lg font-bold text-text">{board.slots ?? "∞"}</span> vagas
               </span>
             </div>
-          ) : null}
-          {editable ? (
             <DraftSettings
               draft={{
                 id: draft.id,
@@ -95,19 +84,32 @@ export default async function DraftPage({ params }: PageProps<"/admin/draft/[id]
                 composition: draft.composition,
               }}
               teams={teams}
+              poolTotal={board.pool.total}
             />
-          ) : null}
-          <section>
-            <h2 className="vl-title mb-3 text-xl">Times</h2>
-            <TeamColumns
-              teams={teams}
-              targetPerTeam={draft.targetPerTeam}
-              currentTeamId={running ? (board.currentTeam?.id ?? null) : null}
-              mode={draft.mode}
-              canRemove={running}
-            />
-          </section>
+          </div>
         </div>
+      ) : null}
+
+      {running ? (
+        <DrawCard
+          draftId={draft.id}
+          status={draft.status}
+          mode={draft.mode}
+          pendingPick={board.pendingPick}
+          currentTeamName={board.currentTeam?.name ?? null}
+          poolTotal={board.pool.total}
+        />
+      ) : null}
+
+      <div className="mt-4">
+        <DraftWorkspace
+          teams={teams}
+          composition={draft.composition}
+          targetPerTeam={draft.targetPerTeam}
+          currentTeamId={running ? (board.currentTeam?.id ?? null) : null}
+          mode={draft.mode}
+          canRemove={running}
+        />
       </div>
 
       {!editable ? (

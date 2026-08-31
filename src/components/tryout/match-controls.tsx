@@ -67,11 +67,14 @@ export function MatchControls({ match, sessionId }: { match: MatchLineup; sessio
   const state = match.endedAt ? "ended" : match.startedAt ? "running" : "idle";
 
   return (
-    <form onSubmit={save} className="border border-line bg-bg-alt p-3" key={match.id}>
+    <form onSubmit={save} className="border-y border-line bg-bg-alt py-3 sm:px-3" key={match.id}>
       <div className="flex flex-wrap items-center gap-2">
+        <div className="mr-1">
+          <div className="vl-eyebrow">Controle de partida</div>
+        </div>
         <Input name="name" defaultValue={match.name ?? ""} placeholder="Nome da partida" maxLength={80} className="w-48 font-semibold" aria-label="Nome da partida" />
-        {state === "idle" ? <ToneBadge tone="neutral">Não iniciada</ToneBadge> : null}
-        {state === "running" ? <ToneBadge tone="info">Em andamento · {formatDateTime(match.startedAt)}</ToneBadge> : null}
+        {state === "idle" ? <ToneBadge tone="neutral">Aguardando início</ToneBadge> : null}
+        {state === "running" ? <ToneBadge tone="info">Ao vivo · {formatDateTime(match.startedAt)}</ToneBadge> : null}
         {state === "ended" ? <ToneBadge tone="ok">Encerrada · {formatDateTime(match.endedAt)}</ToneBadge> : null}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {state === "idle" ? (

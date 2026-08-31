@@ -63,7 +63,7 @@ export function RegistrationsTable({
       return next;
     });
 
-  const bulk = (target: "CONFIRMED" | "DRAFT_ELIGIBLE", label: string) => {
+  const bulk = (target: "CONFIRMED", label: string) => {
     startTransition(async () => {
       const res = await bulkChangeRegistrationStatusAction(selectedIds, target);
       if (!res.ok) {
@@ -96,9 +96,6 @@ export function RegistrationsTable({
           <Button size="sm" variant="outline" onClick={() => setCallUpOpen(true)} disabled={pending || callUpIds.length === 0}>
             Convocar{callUpIds.length !== selectedIds.length ? ` (${callUpIds.length})` : ""}
           </Button>
-          <Button size="sm" onClick={() => bulk("DRAFT_ELIGIBLE", "Aprovar Draft")} disabled={pending}>
-            Aprovar Draft
-          </Button>
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())} disabled={pending}>
             Limpar
           </Button>
@@ -115,11 +112,11 @@ export function RegistrationsTable({
         />
       ) : null}
 
-      <div className="border border-line bg-bg-alt">
+      <div className="border-y border-line">
         <Table className="text-xs">
           <TableHeader>
             <TableRow className="border-line hover:bg-transparent">
-              <TableHead className="w-8 pl-3">
+              <TableHead className="w-8 pl-1">
                 <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="Selecionar todos" />
               </TableHead>
               <TableHead className="vl-eyebrow h-9">Nickname</TableHead>
@@ -141,7 +138,7 @@ export function RegistrationsTable({
               <GroupRows key={g.level ?? "all"} group={g} colSpan={colSpan}>
                 {g.rows.map((r) => (
                   <TableRow key={r.id} className="border-line" data-state={selected.has(r.id) ? "selected" : undefined}>
-                    <TableCell className="pl-3">
+                    <TableCell className="pl-1">
                       <Checkbox
                         checked={selected.has(r.id)}
                         onCheckedChange={() => toggle(r.id)}
@@ -192,7 +189,7 @@ function GroupRows({ group, colSpan, children }: { group: Group; colSpan: number
     <>
       {group.label ? (
         <TableRow className="border-line bg-black/30 hover:bg-black/30">
-          <TableCell colSpan={colSpan} className="py-1.5 pl-3">
+          <TableCell colSpan={colSpan} className="py-1.5 pl-1">
             <span className="font-display text-sm font-extrabold tracking-wide text-brand-soft uppercase">
               {group.label} ({group.rows.length})
             </span>

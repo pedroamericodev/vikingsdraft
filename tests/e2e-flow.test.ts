@@ -154,16 +154,15 @@ describe("fluxo completo: inscrição → peneira → avaliação → draft → 
     expect(summary.byPosition).toEqual([{ position: "MID", count: 2, average: 8.05 }]);
   });
 
-  it("aprova para o Draft e monta pool de 4 aptos", async () => {
-    await changeRegistrationStatus({ registrationId: ctx.registrationId, newStatus: "DRAFT_ELIGIBLE", actor: ACTOR });
-    expect(await registrationStatus(ctx.registrationId)).toBe("DRAFT_ELIGIBLE");
+  it("inclui automaticamente no pool jogadores ativos em etapas diferentes", async () => {
+    await createTestRegistration(ctx.eventId, { nickname: "Bravo", primaryPosition: "GK", status: "CONFIRMED" });
+    await createTestRegistration(ctx.eventId, { nickname: "Charlie", primaryPosition: "ST", status: "SECOND_EVALUATION" });
+    await createTestRegistration(ctx.eventId, { nickname: "Delta", primaryPosition: "WING", status: "RESERVE" });
 
-    await createTestRegistration(ctx.eventId, { nickname: "Bravo", primaryPosition: "GK", status: "DRAFT_ELIGIBLE" });
-    await createTestRegistration(ctx.eventId, { nickname: "Charlie", primaryPosition: "ST", status: "DRAFT_ELIGIBLE" });
-    await createTestRegistration(ctx.eventId, { nickname: "Delta", primaryPosition: "WING", status: "DRAFT_ELIGIBLE" });
-
-    const eligible = await prisma.tryoutRegistration.count({ where: { eventId: ctx.eventId, status: "DRAFT_ELIGIBLE" } });
-    expect(eligible).toBe(4);
+    const active = await prisma.tryoutRegistration.count({
+      where: { eventId: ctx.eventId, status: { notIn: ["REJECTED", "ABSENT", "WITHDRAWN"] } },
+    });
+    expect(active).toBe(4);
   });
 
   it("cria draft RANDOM com 2 times, sorteia ordem e inicia", async () => {
@@ -322,7 +321,6 @@ describe("fluxo completo: inscrição → peneira → avaliação → draft → 
       "EVALUATED",
       "SECOND_EVALUATION",
       "EVALUATED",
-      "DRAFT_ELIGIBLE",
     ];
     expect(history.map((h) => h.newStatus)).toEqual(expected);
     expect(history.map((h) => h.previousStatus)).toEqual([null, ...expected.slice(0, -1)]);
@@ -333,7 +331,7 @@ describe("fluxo completo: inscrição → peneira → avaliação → draft → 
     const actions = rows.map((r) => r.action);
     const count = (a: string) => actions.filter((x) => x === a).length;
 
-    expect(count("REGISTRATION_STATUS_CHANGED")).toBe(7);
+    expect(count("REGISTRATION_STATUS_CHANGED")).toBe(6);
     expect(count("EVALUATION_CREATED")).toBe(2);
     expect(count("EXPORT_CREATED")).toBe(2);
     for (const a of ["DRAFT_CREATED", "DRAFT_ORDER_DRAWN", "DRAFT_STARTED", "DRAFT_PLAYER_DRAWN", "DRAFT_PLAYER_ASSIGNED", "DRAFT_FINISHED"]) {

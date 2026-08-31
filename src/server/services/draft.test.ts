@@ -54,11 +54,11 @@ async function seedEvent(count = ROSTER.length) {
         primaryPosition: p,
         secondaryPosition: s,
         tertiaryPosition: t,
-        status: "DRAFT_ELIGIBLE",
+        status: "REGISTERED",
       }),
     );
   }
-  // Um não apto: nunca pode aparecer no pool.
+  // Quem já saiu do processo nunca pode aparecer no pool.
   await createTestRegistration(event.id, { nickname: "cut", primaryPosition: "ST", status: "REJECTED" });
   return { event, regs };
 }
@@ -85,6 +85,38 @@ async function drawAndConfirm(draftId: string) {
 beforeEach(resetDb);
 
 describe("configuração", () => {
+  it("forma o pool automaticamente com todos os status ativos", async () => {
+    const event = await createTestEvent();
+    const statuses = [
+      "REGISTERED",
+      "CONFIRMED",
+      "TRYOUT_PENDING",
+      "TRYOUT_ACTIVE",
+      "EVALUATED",
+      "SECOND_EVALUATION",
+      "RESERVE",
+      // Compatibilidade: registros legados continuam ativos, sem precisar de aprovação nova.
+      "DRAFT_ELIGIBLE",
+    ] as const;
+    for (const [index, status] of statuses.entries()) {
+      await createTestRegistration(event.id, { nickname: `ativo-${index}`, primaryPosition: "MID", status });
+    }
+    for (const [index, status] of ["REJECTED", "ABSENT", "WITHDRAWN"] as const) {
+      await createTestRegistration(event.id, { nickname: `inativo-${index}`, primaryPosition: "MID", status });
+    }
+
+    const draft = await createDraft({ eventId: event.id, name: "Pool ativo", mode: "RANDOM" }, ACTOR);
+    await addTeam(draft.id, { name: "A" }, ACTOR);
+    await addTeam(draft.id, { name: "B" }, ACTOR);
+    await drawTeamOrder(draft.id, ACTOR);
+
+    const board = await getDraftBoard(draft.id);
+    expect(board!.pool.total).toBe(statuses.length);
+    expect(board!.pool.entries.map((entry) => entry.nickname).sort()).toEqual(
+      statuses.map((_, index) => `ativo-${index}`).sort(),
+    );
+  });
+
   it("cria draft com evento DRAFT_CREATED e lista por evento", async () => {
     const { event } = await seedEvent(3);
     const draft = await createDraft({ eventId: event.id, name: "Draft 1", mode: "RANDOM", targetPerTeam: 5 }, ACTOR);
@@ -238,9 +270,9 @@ describe("invalidação e remoção", () => {
     const board = await getDraftBoard(draft.id);
     expect(board!.pool.entries.some((e) => e.registrationId === pick.registrationId)).toBe(true);
     expect(board!.pendingPick).toBeNull();
-    // Inscrição continua apta.
+    // Inscrição continua ativa no processo.
     const reg = await prisma.tryoutRegistration.findUniqueOrThrow({ where: { id: pick.registrationId } });
-    expect(reg.status).toBe("DRAFT_ELIGIBLE");
+    expect(reg.status).toBe("REGISTERED");
     // O mesmo jogador pode ser sorteado de novo (activeKey liberado).
     const again = await drawPick(draft.id, randomUUID(), ACTOR);
     expect(again.pickNumber).toBe(2);

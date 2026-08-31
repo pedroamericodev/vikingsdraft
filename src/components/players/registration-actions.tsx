@@ -47,7 +47,6 @@ type StatusAction = {
 const STATUS_ACTIONS: StatusAction[] = [
   { key: "confirm", label: "Confirmar", target: "CONFIRMED" },
   { key: "second", label: "2ª avaliação", target: "SECOND_EVALUATION" },
-  { key: "eligible", label: "Aprovar Draft", target: "DRAFT_ELIGIBLE" },
   { key: "reserve", label: "Reserva", target: "RESERVE" },
   { key: "reject", label: "Cortar", target: "REJECTED", destructive: true, needsReason: true },
   { key: "absent", label: "Ausente", target: "ABSENT", destructive: true },
@@ -265,7 +264,7 @@ export function RegistrationActions({
           <Button
             key={a.key}
             size="sm"
-            variant={a.destructive ? "destructive" : a.target === "DRAFT_ELIGIBLE" ? "default" : "outline"}
+            variant={a.destructive ? "destructive" : "outline"}
             onClick={() => trigger(a)}
             disabled={pending}
           >

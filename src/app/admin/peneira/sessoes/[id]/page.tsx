@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/admin/page-header";
 import { NoEventState } from "@/components/admin/no-event-state";
 import { EmptyState } from "@/components/admin/empty-state";
-import { StatTile } from "@/components/admin/stat-tile";
 import { SessionStatusBadge, ToneBadge } from "@/components/domain/status-badge";
 import { CallupFilters } from "@/components/tryout/callup-filters";
 import { CallupPanel } from "@/components/tryout/callup-panel";
@@ -52,13 +51,13 @@ export default async function SessaoPage(props: PageProps<"/admin/peneira/sessoe
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <StatTile value={session.called} label="Convocados" />
-        <StatTile value={session.present} label="Presentes" accent />
-        <StatTile value={session.absent} label="Ausentes" />
-        <StatTile value={session.pending} label="Pendentes" />
-        <StatTile value={session.matches} label="Partidas" />
-      </div>
+      <section aria-label="Resumo da sessão" className="mb-5 flex flex-wrap divide-x divide-line border-y border-line bg-bg-alt">
+        <SessionMetric label="Convocados" value={session.called} />
+        <SessionMetric label="Presentes" value={session.present} tone="text-ok" />
+        <SessionMetric label="Ausentes" value={session.absent} tone="text-danger" />
+        <SessionMetric label="Pendentes" value={session.pending} />
+        <SessionMetric label="Partidas" value={session.matches} />
+      </section>
 
       <SessionTabs
         sessionId={session.id}
@@ -69,6 +68,15 @@ export default async function SessaoPage(props: PageProps<"/admin/peneira/sessoe
       {tab === "convocacao" ? <CallupTab eventId={event.id} sessionId={session.id} searchParams={searchParams} canCallUp={canCallUp} /> : null}
       {tab === "checkin" ? <CheckinTab sessionId={session.id} /> : null}
       {tab === "partidas" ? <MatchesTab sessionId={session.id} searchParams={searchParams} cancelled={session.status === "CANCELLED"} /> : null}
+    </div>
+  );
+}
+
+function SessionMetric({ label, value, tone = "text-text" }: { label: string; value: number; tone?: string }) {
+  return (
+    <div className="min-w-28 flex-1 px-3 py-2.5 sm:px-4">
+      <div className={`font-display text-2xl leading-none ${tone}`}>{value}</div>
+      <div className="mt-1 font-mono text-[9px] tracking-[0.12em] text-text-faint uppercase">{label}</div>
     </div>
   );
 }

@@ -22,7 +22,7 @@ const ACTOR = "admin";
 async function liveDraft(target: number | null, players = 6) {
   const event = await createTestEvent();
   for (let i = 0; i < players; i++) {
-    await createTestRegistration(event.id, { nickname: `p${i}`, primaryPosition: "MID", status: "DRAFT_ELIGIBLE" });
+    await createTestRegistration(event.id, { nickname: `p${i}`, primaryPosition: "MID", status: "REGISTERED" });
   }
   const draft = await createDraft({ eventId: event.id, name: "QA", mode: "RANDOM", targetPerTeam: target }, ACTOR);
   await addTeam(draft.id, { name: "A" }, ACTOR);

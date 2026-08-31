@@ -4,10 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Tokens herdados da landing Vikings League. Cantos retos em tudo (radius 0),
- * fundo escuro único — não existe tema claro neste produto.
- */
+/* Central técnica Vikings: escuro, modular e de alta densidade operacional. */
 @theme {
   --color-bg: #0b0e13;
   --color-bg-alt: #0e1219;
@@ -31,9 +28,9 @@
   --color-line: rgba(255, 255, 255, 0.1);
   --color-line-strong: rgba(255, 255, 255, 0.14);
 
-  --font-display: var(--font-big-shoulders), Oswald, Impact, sans-serif;
-  --font-sans: var(--font-space-grotesk), Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-antonio), Impact, sans-serif;
+  --font-sans: var(--font-plex-sans), Helvetica, Arial, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -129,6 +126,7 @@
   body {
     font-family: var(--font-sans);
     color: var(--color-text);
+    font-size: 14px;
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
@@ -138,7 +136,7 @@
 }
 
 @layer utilities {
-  /* Textura padrão de seção (mesma trama do League). */
+  /* Trama técnica: referência sutil a gramado e malha de transmissão. */
   .vl-texture {
     background-image: repeating-linear-gradient(
       115deg,
@@ -161,10 +159,10 @@
 
   /* Eyebrow: label 10px, tracking largo, caixa alta. */
   .vl-eyebrow {
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-text-dim);
   }
@@ -172,7 +170,8 @@
   /* Título de página/seção no admin. */
   .vl-title {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: 700;
+    letter-spacing: 0.015em;
     text-transform: uppercase;
     line-height: 0.9;
   }
@@ -196,6 +195,67 @@
   }
   .text-pretty {
     text-wrap: pretty;
+  }
+}
+
+@layer base {
+  [data-slot="button"],
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  [data-slot="select-content"],
+  [data-slot="dialog-content"],
+  [data-slot="popover-content"],
+  [data-slot="sheet-content"] {
+    border-radius: 0 !important;
+  }
+
+  [data-slot="button"] {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.035em;
+  }
+
+  [data-slot="table-container"] {
+    background: var(--color-bg-alt);
+  }
+
+  [data-slot="table-head"] {
+    height: 36px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--color-text-faint);
+    text-transform: uppercase;
+  }
+
+  [data-slot="table-row"]:hover {
+    background: rgba(46, 123, 255, 0.06);
+  }
+
+  [data-slot="input"],
+  [data-slot="select-trigger"],
+  textarea,
+  select {
+    border-color: var(--color-line-strong) !important;
+    background-color: rgba(11, 14, 19, 0.72) !important;
+  }
+
+  [data-slot="input"]:focus-visible,
+  [data-slot="select-trigger"]:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    border-color: var(--color-brand) !important;
+    outline: 2px solid var(--color-brand) !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+
+  input[type="checkbox"]:focus-visible,
+  input[type="radio"]:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
   }
 }
 

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/page-header";
 import { NoEventState } from "@/components/admin/no-event-state";
-import { StatTile } from "@/components/admin/stat-tile";
 import { SessionStatusBadge } from "@/components/domain/status-badge";
 import { ProgressBar } from "@/components/dashboard/progress-bar";
 import { PositionGrid } from "@/components/dashboard/position-grid";
@@ -49,25 +48,28 @@ export default async function AdminHome() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4 lg:grid-cols-6">
-        <StatTile value={stats.total} label="Total inscritos" className="border-0" />
-        <StatTile value={s.CONFIRMED} label="Confirmados" className="border-0" />
-        <StatTile value={stats.pending} label="Pendentes" hint="Inscrito + confirmado + aguardando" className="border-0" />
-        <StatTile value={s.TRYOUT_ACTIVE} label="Em peneira" className="border-0" />
-        <StatTile value={s.EVALUATED} label="Avaliados" className="border-0" />
-        <StatTile value={s.SECOND_EVALUATION} label="2ª avaliação" className="border-0" />
-        <StatTile value={s.DRAFT_ELIGIBLE} label="Aptos ao Draft" accent className="border-0" />
-        <StatTile value={s.RESERVE} label="Reserva" className="border-0" />
-        <StatTile value={s.REJECTED} label="Cortados" className="border-0" />
-        <StatTile value={s.ABSENT} label="Ausentes" className="border-0" />
-        <StatTile value={s.WITHDRAWN} label="Desistiram" className="border-0" />
-      </div>
+      <section className="border-y border-line" aria-label="Resumo de jogadores">
+        <div className="grid gap-3 py-4 sm:grid-cols-3">
+          <Metric value={stats.total} label="Inscritos" />
+          <Metric value={stats.pending} label="Na fila" detail="Inscrito, confirmado ou aguardando" />
+          <Metric value={stats.total - stats.inactive} label="Ativos no processo" accent />
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line py-2 text-xs text-text-dim">
+          <span>{s.CONFIRMED} confirmados</span>
+          <span>{s.TRYOUT_ACTIVE} em peneira</span>
+          <span>{s.EVALUATED} avaliados</span>
+          <span>{s.SECOND_EVALUATION} em 2ª avaliação</span>
+          <span>{s.RESERVE} reservas</span>
+          <span>{s.REJECTED} cortados</span>
+          <span>{s.ABSENT} ausentes</span>
+          <span>{s.WITHDRAWN} desistiram</span>
+        </div>
+      </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div>
             <ProgressBar value={stats.evaluated} total={stats.total - stats.inactive} label="avaliados" />
-            <ProgressBar value={s.DRAFT_ELIGIBLE} total={stats.total - stats.inactive} label="aptos ao Draft" />
           </div>
 
           <section>
@@ -80,7 +82,7 @@ export default async function AdminHome() {
         </div>
 
         <div className="space-y-6">
-          <section className="border border-line bg-bg-alt px-4 py-3">
+          <section className="border-y border-line py-3">
             <div className="vl-eyebrow">Próxima sessão</div>
             {session ? (
               <>
@@ -124,6 +126,16 @@ export default async function AdminHome() {
           <PendencySummary counts={countPendencies(pendencies)} />
         </div>
       </div>
+    </div>
+  );
+}
+
+function Metric({ value, label, detail, accent = false }: { value: number; label: string; detail?: string; accent?: boolean }) {
+  return (
+    <div className="border-l-2 border-line-strong pl-3 first:border-brand">
+      <div className={`font-display text-4xl leading-none font-extrabold tabular-nums ${accent ? "text-brand-soft" : "text-text"}`}>{value}</div>
+      <div className="mt-1 vl-eyebrow">{label}</div>
+      {detail ? <div className="mt-1 text-[11px] text-text-faint">{detail}</div> : null}
     </div>
   );
 }

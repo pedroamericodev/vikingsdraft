@@ -17,19 +17,55 @@ import type { RankingRow } from "@/server/services/ranking";
 
 const DECISION_VARIANT: Record<RankingDecision, "default" | "outline" | "destructive"> = {
   SECOND_EVALUATION: "outline",
-  DRAFT_ELIGIBLE: "default",
   RESERVE: "outline",
   REJECTED: "destructive",
 };
 
+function RankingDecisionControl({
+  decisions,
+  disabled,
+  onDecide,
+}: {
+  decisions: RankingDecision[];
+  disabled: boolean;
+  onDecide: (decision: RankingDecision) => void;
+}) {
+  const [decision, setDecision] = useState<RankingDecision | "">("");
+
+  if (decisions.length === 0) return <span className="text-xs text-text-faint">Sem ação</span>;
+
+  return (
+    <div className="flex justify-end gap-2">
+      <select
+        aria-label="Decisão de avaliação"
+        className="h-8 max-w-32 border-b border-line bg-transparent px-1 text-[10px] font-semibold tracking-wider text-text uppercase outline-none focus-visible:border-brand"
+        disabled={disabled}
+        value={decision}
+        onChange={(event) => setDecision(event.target.value as RankingDecision | "")}
+      >
+        <option value="">Decisão</option>
+        {decisions.map((item) => (
+          <option key={item} value={item}>
+            {RANKING_DECISION_LABELS[item]}
+          </option>
+        ))}
+      </select>
+      <Button
+        size="xs"
+        variant={decision ? DECISION_VARIANT[decision] : "outline"}
+        disabled={disabled || !decision}
+        onClick={() => decision && onDecide(decision)}
+        className="min-w-14 text-[10px] font-semibold tracking-wider uppercase"
+      >
+        Aplicar
+      </Button>
+    </div>
+  );
+}
+
 export function RankingTable({ rows }: { rows: RankingRow[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-
-  const approvable = rows.filter((r) => canTransition(r.status, "DRAFT_ELIGIBLE")).map((r) => r.registrationId);
-  const selectedApprovable = approvable.filter((id) => selected.has(id));
-  const allSelected = approvable.length > 0 && selectedApprovable.length === approvable.length;
 
   function decide(ids: string[], newStatus: RankingDecision) {
     startTransition(async () => {
@@ -44,50 +80,15 @@ export function RankingTable({ rows }: { rows: RankingRow[] }) {
         const row = rows.find((r) => r.registrationId === f.id);
         toast.error(`${row?.player.nickname ?? f.id}: ${f.error}`);
       }
-      setSelected(new Set());
       router.refresh();
     });
   }
 
-  function toggle(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-line bg-bg-alt px-3 py-2 text-xs text-text-dim">
-        <span>
-          {selectedApprovable.length > 0
-            ? `${selectedApprovable.length} selecionada(s) para aprovação em lote`
-            : "Selecione linhas para aprovar em lote (só quem pode ir para Apto ao Draft)."}
-        </span>
-        <Button
-          size="sm"
-          disabled={pending || selectedApprovable.length === 0}
-          onClick={() => decide(selectedApprovable, "DRAFT_ELIGIBLE")}
-        >
-          Aprovar Draft ({selectedApprovable.length})
-        </Button>
-      </div>
-
+    <div className="border-y border-line">
       <Table>
         <TableHeader>
           <TableRow className="border-line">
-            <TableHead className="w-8">
-              <input
-                type="checkbox"
-                aria-label="Selecionar todas as aprováveis"
-                className="size-4 accent-brand"
-                checked={allSelected}
-                disabled={pending || approvable.length === 0}
-                onChange={(e) => setSelected(e.target.checked ? new Set(approvable) : new Set())}
-              />
-            </TableHead>
             <TableHead className="w-10 text-right">#</TableHead>
             <TableHead>Jogador</TableHead>
             <TableHead>Posições</TableHead>
@@ -102,27 +103,18 @@ export function RankingTable({ rows }: { rows: RankingRow[] }) {
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={10} className="py-8 text-center text-text-faint">
+              <TableCell colSpan={9} className="py-8 text-center text-text-faint">
                 Nenhuma inscrição neste filtro.
               </TableCell>
             </TableRow>
           ) : (
             rows.map((r) => {
               const decisions = RANKING_DECISIONS.filter((d) => canTransition(r.status, d));
-              const selectable = approvable.includes(r.registrationId);
               return (
                 <TableRow key={r.registrationId} className="border-line">
-                  <TableCell>
-                    <input
-                      type="checkbox"
-                      aria-label={`Selecionar ${r.player.nickname}`}
-                      className="size-4 accent-brand disabled:opacity-30"
-                      checked={selected.has(r.registrationId)}
-                      disabled={pending || !selectable}
-                      onChange={() => toggle(r.registrationId)}
-                    />
+                  <TableCell className="text-right">
+                    <span className={r.rank <= 3 ? "font-display text-2xl leading-none text-brand-soft" : "font-mono text-text-dim"}>{r.rank}</span>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-text-dim">{r.rank}</TableCell>
                   <TableCell>
                     <Link href={`/admin/jogadores/${r.registrationId}`} className="font-semibold hover:text-brand-soft">
                       {r.player.nickname}
@@ -144,20 +136,7 @@ export function RankingTable({ rows }: { rows: RankingRow[] }) {
                     <RegistrationStatusBadge status={r.status} />
                   </TableCell>
                   <TableCell>
-                    <div className="flex justify-end gap-1">
-                      {decisions.map((d) => (
-                        <Button
-                          key={d}
-                          size="xs"
-                          variant={DECISION_VARIANT[d]}
-                          disabled={pending}
-                          onClick={() => decide([r.registrationId], d)}
-                          className="text-[10px] font-semibold tracking-wider uppercase"
-                        >
-                          {RANKING_DECISION_LABELS[d]}
-                        </Button>
-                      ))}
-                    </div>
+                    <RankingDecisionControl decisions={decisions} disabled={pending} onDecide={(decision) => decide([r.registrationId], decision)} />
                   </TableCell>
                 </TableRow>
               );

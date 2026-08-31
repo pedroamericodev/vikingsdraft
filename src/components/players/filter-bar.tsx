@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "./field";
 import { POSITIONS, POSITION_LABELS } from "@/domain/positions";
-import { REGISTRATION_STATUSES, REGISTRATION_STATUS_LABELS } from "@/domain/statuses";
+import { CURRENT_REGISTRATION_STATUSES, REGISTRATION_STATUS_LABELS } from "@/domain/statuses";
 
 const FILTER_KEYS = ["q", "pos", "posLevel", "status", "played", "evaluated", "flag", "team"] as const;
 
@@ -40,7 +40,7 @@ export function PlayersFilterBar({ teams }: { teams: { id: string; name: string 
   const hasFilters = FILTER_KEYS.some((k) => params.get(k));
 
   return (
-    <div className="mb-4 flex flex-wrap items-end gap-2 border border-line bg-bg-alt p-3" data-pending={pending || undefined}>
+    <div className="mb-4 flex flex-wrap items-end gap-x-3 gap-y-2 border-y border-line py-3" data-pending={pending || undefined}>
       <div className="flex min-w-[200px] flex-1 flex-col gap-1">
         <span className="vl-eyebrow">Busca</span>
         <Input
@@ -79,7 +79,7 @@ export function PlayersFilterBar({ teams }: { teams: { id: string; name: string 
         <span className="vl-eyebrow">Status</span>
         <NativeSelect value={get("status")} onChange={(e) => update({ status: e.target.value, flag: "" })} aria-label="Status" className="w-auto">
           <option value="">Todos</option>
-          {REGISTRATION_STATUSES.map((s) => (
+          {CURRENT_REGISTRATION_STATUSES.map((s) => (
             <option key={s} value={s}>
               {REGISTRATION_STATUS_LABELS[s]}
             </option>
@@ -110,7 +110,6 @@ export function PlayersFilterBar({ teams }: { teams: { id: string; name: string 
         <NativeSelect value={get("flag")} onChange={(e) => update({ flag: e.target.value, status: "" })} aria-label="Marcador" className="w-auto">
           <option value="">—</option>
           <option value="second">2ª avaliação</option>
-          <option value="eligible">Apto ao Draft</option>
           <option value="rejected">Cortados</option>
           <option value="absent">Ausentes</option>
         </NativeSelect>

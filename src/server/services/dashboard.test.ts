@@ -77,9 +77,22 @@ describe("dashboard", () => {
   it("getPositionStats devolve as 6 posições na ordem fixa", async () => {
     const { event } = await seed();
     const pos = await getPositionStats(event.id);
-    expect(pos.map((p) => p.position)).toEqual(["GK", "CB", "CDM", "MID", "WING", "ST"]);
+    expect(pos.map((p) => p.position)).toEqual([
+      "GK",
+      "CB",
+      "FB",
+      "WING",
+      "CDM",
+      "MID",
+      "RM",
+      "LM",
+      "CAM",
+      "RW",
+      "LW",
+      "ST",
+    ]);
     const st = pos.find((p) => p.position === "ST")!;
-    expect(st).toEqual({ position: "ST", registered: 2, evaluated: 1, pending: 0, eligible: 1 });
+    expect(st).toEqual({ position: "ST", registered: 2, evaluated: 1, pending: 0, active: 1 });
     const wing = pos.find((p) => p.position === "WING")!;
     expect(wing).toMatchObject({ registered: 1, evaluated: 0, pending: 1 });
     expect(pos.find((p) => p.position === "GK")).toMatchObject({ registered: 1, pending: 1 });
@@ -97,7 +110,7 @@ describe("dashboard", () => {
   });
 
   it("getPendencies classifica cada pendência", async () => {
-    const { event, gkNever, cbOnce, wingDeleted, midSecond, stEligible } = await seed();
+    const { event, gkNever, cbOnce, wingDeleted, midSecond } = await seed();
     const p = await getPendencies(event.id);
     const ids = (k: keyof typeof p) => p[k].map((i) => i.registrationId).sort();
 
@@ -106,13 +119,12 @@ describe("dashboard", () => {
     expect(ids("noEvaluation")).toEqual([cbOnce.id, wingDeleted.id].sort());
     expect(ids("secondEvaluation")).toEqual([midSecond.id]);
     expect(ids("confirmedNoSession")).toEqual([]);
-    expect(ids("eligibleNoDraft")).toEqual([stEligible.id]);
     expect(ids("presentNoTeam")).toEqual([cbOnce.id, midSecond.id].sort());
     expect(p.presentNoTeam.find((i) => i.registrationId === cbOnce.id)?.detail).toBe("Sessão 3");
     expect(p.neverPlayed[0]).toMatchObject({ nickname: expect.any(String), positions: { primaryPosition: expect.any(String) } });
   });
 
-  it("confirmado sem convocação e apto com pick confirmado", async () => {
+  it("confirmado sem convocação", async () => {
     const event = await createTestEvent();
     const conf = await createTestRegistration(event.id, { nickname: "Conf", primaryPosition: "GK", status: "CONFIRMED" });
     const apto = await createTestRegistration(event.id, { nickname: "Apto", primaryPosition: "ST", status: "DRAFT_ELIGIBLE" });
@@ -123,6 +135,5 @@ describe("dashboard", () => {
     });
     const p = await getPendencies(event.id);
     expect(p.confirmedNoSession.map((i) => i.registrationId)).toEqual([conf.id]);
-    expect(p.eligibleNoDraft).toEqual([]);
   });
 });

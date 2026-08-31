@@ -55,7 +55,8 @@ export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
   TRYOUT_ACTIVE: "Em peneira",
   EVALUATED: "Avaliado",
   SECOND_EVALUATION: "2ª avaliação",
-  DRAFT_ELIGIBLE: "Apto ao Draft",
+  // Mantido para registros históricos. Não é mais uma etapa que pode ser aplicada.
+  DRAFT_ELIGIBLE: "Apto ao Draft (legado)",
   RESERVE: "Reserva",
   REJECTED: "Cortado",
   ABSENT: "Ausente",
@@ -88,6 +89,23 @@ export const INACTIVE_REGISTRATION_STATUSES: readonly RegistrationStatus[] = [
 ];
 
 /**
+ * Status preservado exclusivamente para leitura de registros e auditorias
+ * anteriores. Jogadores ativos entram no pool do Draft automaticamente,
+ * portanto este status não pode ser aplicado em novas transições.
+ */
+export const LEGACY_REGISTRATION_STATUSES = ["DRAFT_ELIGIBLE"] as const satisfies readonly RegistrationStatus[];
+
+/** Status que podem aparecer em ações e filtros da operação atual. */
+export const CURRENT_REGISTRATION_STATUSES = REGISTRATION_STATUSES.filter(
+  (status): status is Exclude<RegistrationStatus, (typeof LEGACY_REGISTRATION_STATUSES)[number]> =>
+    !(LEGACY_REGISTRATION_STATUSES as readonly RegistrationStatus[]).includes(status),
+);
+
+export function isLegacyRegistrationStatus(status: RegistrationStatus): boolean {
+  return (LEGACY_REGISTRATION_STATUSES as readonly RegistrationStatus[]).includes(status);
+}
+
+/**
  * Transições permitidas. Regra centralizada: quem muda status passa por
  * changeRegistrationStatus (src/server/services/registration-status.ts).
  * "*" na chave = de qualquer status. Reativar um cortado/ausente é permitido
@@ -100,10 +118,11 @@ export const REGISTRATION_TRANSITIONS: Record<RegistrationStatus, readonly Regis
   TRYOUT_PENDING: ["TRYOUT_ACTIVE", "EVALUATED", "WITHDRAWN", "REJECTED", "ABSENT"],
   TRYOUT_ACTIVE: ["EVALUATED", "SECOND_EVALUATION", "WITHDRAWN", "REJECTED", "ABSENT"],
   // ABSENT em qualquer etapa ativa: quem some no meio da peneira ou no Draft sai do processo.
-  EVALUATED: ["SECOND_EVALUATION", "DRAFT_ELIGIBLE", "RESERVE", "REJECTED", "WITHDRAWN", "ABSENT", "TRYOUT_ACTIVE"],
-  SECOND_EVALUATION: ["EVALUATED", "DRAFT_ELIGIBLE", "RESERVE", "REJECTED", "WITHDRAWN", "ABSENT", "TRYOUT_ACTIVE"],
-  DRAFT_ELIGIBLE: ["RESERVE", "REJECTED", "WITHDRAWN", "ABSENT", "SECOND_EVALUATION"],
-  RESERVE: ["DRAFT_ELIGIBLE", "REJECTED", "WITHDRAWN", "ABSENT"],
+  EVALUATED: ["SECOND_EVALUATION", "RESERVE", "REJECTED", "WITHDRAWN", "ABSENT", "TRYOUT_ACTIVE"],
+  SECOND_EVALUATION: ["EVALUATED", "RESERVE", "REJECTED", "WITHDRAWN", "ABSENT", "TRYOUT_ACTIVE"],
+  // Registros antigos seguem operáveis, mas não há transição de entrada.
+  DRAFT_ELIGIBLE: ["EVALUATED", "SECOND_EVALUATION", "RESERVE", "REJECTED", "WITHDRAWN", "ABSENT", "TRYOUT_ACTIVE"],
+  RESERVE: ["EVALUATED", "SECOND_EVALUATION", "REJECTED", "WITHDRAWN", "ABSENT"],
   REJECTED: ["CONFIRMED"],
   ABSENT: ["CONFIRMED"],
   WITHDRAWN: ["CONFIRMED"],
@@ -176,6 +195,7 @@ export const DRAFT_EVENT_TYPES = [
   "PLAYER_ASSIGNED",
   "DRAW_INVALIDATED",
   "PLAYER_REMOVED",
+  "TEAMS_AUTO_DRAWN",
   "DRAFT_PAUSED",
   "DRAFT_RESUMED",
   "DRAFT_FINISHED",

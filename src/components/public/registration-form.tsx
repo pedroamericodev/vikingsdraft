@@ -55,10 +55,13 @@ function Field({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ index, title, children }: { index: string; title: string; children: ReactNode }) {
   return (
     <fieldset className="space-y-4 border-t border-line-strong pt-5">
-      <legend className="font-display text-xl font-extrabold tracking-[0.02em] uppercase">{title}</legend>
+      <legend className="flex items-baseline gap-3 font-display text-xl font-extrabold tracking-[0.02em] uppercase">
+        <span className="font-mono text-[10px] tracking-[0.12em] text-brand">{index}</span>
+        {title}
+      </legend>
       {children}
     </fieldset>
   );
@@ -146,13 +149,15 @@ export function RegistrationForm({ slug, eventName }: { slug: string; eventName:
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-8 space-y-8">
-      <Section title="Identificação">
-        <Field label="Nick no jogo" htmlFor="nickname" required error={errors.nickname}>
-          <Input id="nickname" className={control} autoComplete="nickname" {...register("nickname")} aria-invalid={!!errors.nickname} />
-        </Field>
-        <Field label="Discord" htmlFor="discord" required error={errors.discord} hint="Seu usuário, ex.: ragnar_lothbrok">
-          <Input id="discord" className={control} autoCapitalize="none" {...register("discord")} aria-invalid={!!errors.discord} />
-        </Field>
+      <Section index="01" title="Identificação">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nick no jogo" htmlFor="nickname" required error={errors.nickname}>
+            <Input id="nickname" className={control} autoComplete="nickname" {...register("nickname")} aria-invalid={!!errors.nickname} />
+          </Field>
+          <Field label="Discord" htmlFor="discord" required error={errors.discord} hint="Seu usuário, ex.: ragnar_lothbrok">
+            <Input id="discord" className={control} autoCapitalize="none" {...register("discord")} aria-invalid={!!errors.discord} />
+          </Field>
+        </div>
         <Field label="Nome" htmlFor="name" error={errors.name}>
           <Input id="name" className={control} autoComplete="name" {...register("name")} />
         </Field>
@@ -179,7 +184,7 @@ export function RegistrationForm({ slug, eventName }: { slug: string; eventName:
         </div>
       </Section>
 
-      <Section title="No jogo">
+      <Section index="02" title="No jogo">
         <Field label="EA ID" htmlFor="eaId" error={errors.eaId} hint="ID da conta EA (usado para convite ao clube).">
           <Input id="eaId" className={control} autoCapitalize="none" {...register("eaId")} />
         </Field>
@@ -218,7 +223,7 @@ export function RegistrationForm({ slug, eventName }: { slug: string; eventName:
         </div>
       </Section>
 
-      <Section title="Experiência">
+      <Section index="03" title="Experiência">
         <Field label="Experiência competitiva" htmlFor="competitiveExperience" error={errors.competitiveExperience}>
           <Textarea id="competitiveExperience" className="border-line-strong bg-black/30 text-base focus-visible:border-brand focus-visible:ring-0" rows={3} placeholder="Há quanto tempo joga Pro Clubs, em que nível..." {...register("competitiveExperience")} />
         </Field>

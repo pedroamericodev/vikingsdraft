@@ -54,7 +54,13 @@ async function main() {
       where: { eventId: event.id, player: { nickname } },
       select: { id: true },
     });
-    if (existing) continue;
+    if (existing) {
+      await prisma.tryoutRegistration.update({
+        where: { id: existing.id },
+        data: { status: "DRAFT_ELIGIBLE" },
+      });
+      continue;
+    }
 
     const primary = row.primaryPosition;
     // Repetições ("GK / GK / GK") viram null, mantendo a regra de posições distintas.
@@ -76,9 +82,9 @@ async function main() {
         secondaryPosition: rest[0] ?? null,
         tertiaryPosition: rest[1] ?? null,
         registrationSource: "IMPORT",
-        status: "REGISTERED",
+        status: "DRAFT_ELIGIBLE",
         statusHistory: {
-          create: { previousStatus: null, newStatus: "REGISTERED", reason: "seed", actor: "seed" },
+          create: { previousStatus: null, newStatus: "DRAFT_ELIGIBLE", reason: "seed DEV", actor: "seed" },
         },
       },
     });

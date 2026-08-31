@@ -23,8 +23,8 @@ export function SessionTabs({
     { key: "partidas", label: "Times & partidas" },
   ];
   return (
-    <nav aria-label="Abas da sessão" className="vl-scroll-x mb-5 flex gap-1 overflow-x-auto border-b border-line">
-      {items.map((item) => {
+    <nav aria-label="Etapas da sessão" className="vl-scroll-x mb-6 flex min-w-[620px] overflow-x-auto border-b border-line">
+      {items.map((item, index) => {
         const isActive = item.key === active;
         const count = counts[item.key];
         return (
@@ -33,14 +33,17 @@ export function SessionTabs({
             href={`/admin/peneira/sessoes/${sessionId}?tab=${item.key}`}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex flex-none items-center gap-2 border-b-2 px-3 py-2.5 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap uppercase transition-colors",
-              isActive ? "border-brand text-text" : "border-transparent text-text-dim hover:text-text",
+              "flex min-w-48 flex-1 items-center gap-3 border-b-2 px-4 py-3 text-left transition-colors",
+              isActive ? "border-b-brand bg-surface-hover text-text" : "border-b-transparent text-text-dim hover:bg-surface-hover hover:text-text",
             )}
           >
-            {item.label}
-            {count !== undefined ? (
-              <span className={cn("font-mono text-[10px]", isActive ? "text-brand-soft" : "text-text-faint")}>{count}</span>
-            ) : null}
+            <span className={cn("font-mono text-[10px]", isActive ? "text-brand-soft" : "text-text-faint")}>0{index + 1}</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-[11px] font-semibold tracking-[0.1em] uppercase">{item.label}</span>
+              <span className="font-mono text-[10px] text-text-faint">
+                {count !== undefined ? `${count} registro${count === 1 ? "" : "s"}` : "Abrir etapa"}
+              </span>
+            </span>
           </Link>
         );
       })}

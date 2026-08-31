@@ -16,9 +16,11 @@ import {
   assignTeamPositions,
   buildPool,
   compositionSchema,
+  compositionTotal,
   countByPrimary,
   drawOrder,
   nextTurn,
+  missingPositions,
   parseComposition,
   pickBalanced,
   pickRandom,
@@ -170,6 +172,21 @@ export type DraftSettingsInput = {
 
 export type TeamInput = { name: string; shortName?: string | null; captain?: string | null };
 
+const RANDOM_TEAM_NAMES = [
+  "Drakkar",
+  "Valhalla",
+  "Berserkers",
+  "Ravens",
+  "Wolves",
+  "Mjolnir",
+  "Odin",
+  "Thor",
+  "Fenrir",
+  "Asgard",
+  "Valkyries",
+  "Einherjar",
+] as const;
+
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
@@ -221,7 +238,7 @@ async function orderedTeams(db: Db, draftId: string) {
   });
 }
 
-/** Pool = aptos do evento sem pick ativo neste draft. Nunca lê Evaluation. */
+/** Pool = inscrições ativas do evento sem pick ativo neste draft. Nunca lê Evaluation. */
 async function loadPool(db: Db, draftId: string, eventId: string): Promise<PoolPlayer[]> {
   const [eligible, active] = await Promise.all([
     db.tryoutRegistration.findMany({
@@ -310,6 +327,37 @@ export async function listDrafts(eventId: string): Promise<DraftSummary[]> {
     startedAt: d.startedAt,
     finishedAt: d.finishedAt,
   }));
+}
+
+export async function getDraftCapacity(eventId: string) {
+  const registrations = await prisma.tryoutRegistration.findMany({
+    where: { eventId, status: { in: [...POOL_STATUSES] } },
+    select: { player: { select: { nickname: true } } },
+  });
+  const registeredPlayers = registrations.filter(({ player }) => !player.nickname.startsWith("BOT ")).length;
+  return { registeredPlayers, fullTeams: Math.floor(registeredPlayers / 11), remainingPlayers: registeredPlayers % 11 };
+}
+
+export async function deleteDraft(draftId: string, actor: string) {
+  return prisma.$transaction(async (tx) => {
+    const draft = await getDraftOrThrow(tx, draftId);
+    const temporaryBots = await tx.player.findMany({
+      where: { notes: `TEMP_DRAFT_BOT:${draftId}` },
+      select: { id: true },
+    });
+    await tx.draft.delete({ where: { id: draftId } });
+    if (temporaryBots.length > 0) {
+      await tx.player.deleteMany({ where: { id: { in: temporaryBots.map((bot) => bot.id) } } });
+    }
+    await logAudit(tx, {
+      action: "DRAFT_DELETED",
+      entity: "Draft",
+      entityId: draftId,
+      payload: { name: draft.name, status: draft.status, eventId: draft.eventId },
+      actor,
+    });
+    return { eventId: draft.eventId };
+  });
 }
 
 export async function createDraft(
@@ -438,6 +486,136 @@ export async function drawTeamOrder(draftId: string, actor: string) {
   });
 }
 
+export async function autoDrawTeams(draftId: string, teamCount: number, actor: string) {
+  if (!Number.isInteger(teamCount) || teamCount < 2 || teamCount > 12) {
+    throw new DomainError("A quantidade de times deve estar entre 2 e 12.");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const draft = await getDraftOrThrow(tx, draftId);
+    assertStatus(draft, ["SETUP", "READY"], "Sortear times automaticamente");
+    if (draft.mode !== "BALANCED") throw new DomainError("O sorteio automático exige o modo balanceado por posição.");
+
+    const [existingTeams, existingPicks] = await Promise.all([
+      tx.draftTeam.count({ where: { draftId } }),
+      tx.draftPick.count({ where: { draftId } }),
+    ]);
+    if (existingTeams > 0 || existingPicks > 0) {
+      throw new DomainError("O sorteio automático só pode ser usado antes de cadastrar times ou realizar picks.");
+    }
+
+    const composition = parseComposition(draft.composition);
+    const target = compositionTotal(composition);
+    if (target !== 11) throw new DomainError(`A formação precisa ter 11 vagas; atualmente tem ${target}.`);
+
+    const seed = generateSeed();
+    const rng = createRng(seed);
+    const names = rng.shuffle([...RANDOM_TEAM_NAMES]);
+    const teams = [];
+    for (let i = 0; i < teamCount; i++) {
+      const name = names[i] ?? `Time ${String(i + 1).padStart(2, "0")}`;
+      teams.push(
+        await tx.draftTeam.create({
+          data: { draftId, name, shortName: name.slice(0, 3).toUpperCase(), draftOrder: i + 1 },
+        }),
+      );
+    }
+
+    let pool = await loadPool(tx, draftId, draft.eventId);
+    const poolSnapshot = pool.map((player) => player.registrationId);
+    const assigned = new Map(teams.map((team) => [team.id, [] as Position[]]));
+    const assignments: Array<{
+      teamId: string;
+      registrationId: string;
+      assignedPosition: Position;
+      round: number;
+      pickNumber: number;
+      bot: boolean;
+      outOfPosition: boolean;
+    }> = [];
+    const now = new Date();
+    let pickNumber = 0;
+    let outOfPosition = 0;
+
+    for (let round = 1; round <= target; round++) {
+      for (const team of teams) {
+        const teamPositions = assigned.get(team.id)!;
+        const missing = missingPositions(composition, teamPositions);
+        const nextPosition = missing[0];
+        if (!nextPosition) continue;
+
+        if (pool.length === 0) {
+          throw new DomainError(
+            `Não há jogadores suficientes para ${teamCount} times de ${target}. Reduza a quantidade de times.`,
+          );
+        }
+
+        const balanced = pickBalanced(pool, teamPositions, composition, rng);
+        const registrationId = balanced.result.registrationId;
+        const assignedPosition = balanced.fallback ? nextPosition : balanced.assignedPosition;
+        const outsideRegisteredPositions = balanced.fallback;
+        if (outsideRegisteredPositions) outOfPosition++;
+        pool = pool.filter((player) => player.registrationId !== registrationId);
+
+        pickNumber++;
+        await tx.draftPick.create({
+          data: {
+            draftId,
+            teamId: team.id,
+            registrationId,
+            round,
+            pickNumber,
+            status: "CONFIRMED",
+            activeKey: activeKey(draftId, registrationId),
+            seed,
+            confirmedAt: now,
+          },
+        });
+        teamPositions.push(assignedPosition);
+        assignments.push({
+          teamId: team.id,
+          registrationId,
+          assignedPosition,
+          round,
+          pickNumber,
+          bot: false,
+          outOfPosition: outsideRegisteredPositions,
+        });
+      }
+    }
+
+    await tx.draft.update({
+      where: { id: draftId },
+      data: { status: "PAUSED", targetPerTeam: target, startedAt: now, round: target + 1, currentTeamIndex: 0 },
+    });
+    await addEvent(tx, draftId, "DRAFT_STARTED", { startedAt: now, automated: true }, actor);
+    await addEvent(
+      tx,
+      draftId,
+      "TEAMS_AUTO_DRAWN",
+      {
+        seed,
+        composition,
+        poolSnapshot,
+        teams: teams.map((team) => ({ id: team.id, name: team.name, draftOrder: team.draftOrder })),
+        assignments,
+        bots: 0,
+        outOfPosition,
+      },
+      actor,
+    );
+    await addEvent(tx, draftId, "DRAFT_PAUSED", { automated: true }, actor);
+    await logAudit(tx, {
+      action: "DRAFT_TEAMS_AUTO_DRAWN",
+      entity: "Draft",
+      entityId: draftId,
+      payload: { seed, teamCount, target, bots: 0, outOfPosition },
+      actor,
+    });
+    return { teamCount, picks: assignments.length, bots: 0, outOfPosition };
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Ciclo de vida                                                       */
 /* ------------------------------------------------------------------ */
@@ -555,7 +733,7 @@ async function runDrawPick(tx: Tx, draftId: string, requestId: string, actor: st
   if (!team) throw new DomainError("Time atual inválido. Verifique a ordem dos times.");
 
   const pool = await loadPool(tx, draftId, draft.eventId);
-  if (pool.length === 0) throw new DomainError("Pool vazio: não há jogadores aptos restantes.");
+  if (pool.length === 0) throw new DomainError("Pool vazio: não há jogadores inscritos restantes.");
 
   const seed = generateSeed();
   const rng = createRng(seed);

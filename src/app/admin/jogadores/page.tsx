@@ -10,7 +10,7 @@ import { getCurrentEvent } from "@/server/services/events";
 import { listOpenSessions } from "@/server/services/session-callups";
 import { getRegistrationList, type RegistrationListFilters } from "@/server/services/players";
 import { isPosition } from "@/domain/positions";
-import { REGISTRATION_STATUSES, type RegistrationStatus } from "@/domain/statuses";
+import { CURRENT_REGISTRATION_STATUSES, type RegistrationStatus } from "@/domain/statuses";
 
 export const metadata = { title: "Jogadores" };
 
@@ -28,7 +28,7 @@ function parseListFilters(sp: Record<string, string | string[] | undefined>): Re
     q: one(sp.q) || undefined,
     pos: isPosition(pos) ? pos : undefined,
     posLevel: pick(one(sp.posLevel), ["primary", "any"] as const),
-    status: pick(one(sp.status), REGISTRATION_STATUSES) as RegistrationStatus | undefined,
+    status: pick(one(sp.status), CURRENT_REGISTRATION_STATUSES) as RegistrationStatus | undefined,
     played: pick(one(sp.played), ["yes", "no"] as const),
     evaluated: pick(one(sp.evaluated), ["yes", "no"] as const),
     flag: pick(one(sp.flag), ["second", "eligible", "rejected", "absent"] as const),

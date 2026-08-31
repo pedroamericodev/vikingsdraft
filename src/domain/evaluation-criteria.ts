@@ -33,6 +33,12 @@ export const POSITION_CRITERIA: Record<Position, readonly Criterion[]> = {
     { key: "cover", label: "Cobertura" },
     { key: "buildup", label: "Saída" },
   ],
+  FB: [
+    { key: "positioning", label: "Posicionamento" },
+    { key: "marking", label: "Marcação" },
+    { key: "crossing", label: "Cruzamento" },
+    { key: "tracking", label: "Recomposição" },
+  ],
   CDM: [
     { key: "positioning", label: "Posicionamento" },
     { key: "marking", label: "Marcação" },
@@ -45,11 +51,41 @@ export const POSITION_CRITERIA: Record<Position, readonly Criterion[]> = {
     { key: "creation", label: "Criação" },
     { key: "movement", label: "Movimentação" },
   ],
+  RM: [
+    { key: "movement", label: "Movimentação" },
+    { key: "passing", label: "Passe" },
+    { key: "crossing", label: "Cruzamento" },
+    { key: "tracking", label: "Recomposição" },
+  ],
+  LM: [
+    { key: "movement", label: "Movimentação" },
+    { key: "passing", label: "Passe" },
+    { key: "crossing", label: "Cruzamento" },
+    { key: "tracking", label: "Recomposição" },
+  ],
+  CAM: [
+    { key: "vision", label: "Visão" },
+    { key: "passing", label: "Passe" },
+    { key: "creation", label: "Criação" },
+    { key: "movement", label: "Movimentação" },
+  ],
   WING: [
     { key: "movement", label: "Movimentação" },
     { key: "dribbling", label: "1x1" },
     { key: "creation", label: "Criação" },
     { key: "tracking", label: "Recomposição" },
+  ],
+  RW: [
+    { key: "movement", label: "Movimentação" },
+    { key: "dribbling", label: "1x1" },
+    { key: "creation", label: "Criação" },
+    { key: "finishing", label: "Finalização" },
+  ],
+  LW: [
+    { key: "movement", label: "Movimentação" },
+    { key: "dribbling", label: "1x1" },
+    { key: "creation", label: "Criação" },
+    { key: "finishing", label: "Finalização" },
   ],
   ST: [
     { key: "movement", label: "Movimentação" },

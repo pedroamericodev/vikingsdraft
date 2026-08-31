@@ -128,12 +128,11 @@ export function formatEvaluationLine(e: { sessionName: string | null; positionPl
 /* ------------------------------------------------------------------ */
 
 /** Status que a tela de classificação pode aplicar. Sempre decisão humana. */
-export const RANKING_DECISIONS = ["SECOND_EVALUATION", "DRAFT_ELIGIBLE", "RESERVE", "REJECTED"] as const;
+export const RANKING_DECISIONS = ["SECOND_EVALUATION", "RESERVE", "REJECTED"] as const;
 export type RankingDecision = (typeof RANKING_DECISIONS)[number];
 
 export const RANKING_DECISION_LABELS: Record<RankingDecision, string> = {
   SECOND_EVALUATION: "2ª avaliação",
-  DRAFT_ELIGIBLE: "Aprovar Draft",
   RESERVE: "Reserva",
   REJECTED: "Cortar",
 };

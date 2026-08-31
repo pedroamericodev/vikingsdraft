@@ -19,11 +19,11 @@ export function CriteriaInput({
   disabled?: boolean;
 }) {
   return (
-    <div className="divide-y divide-line border border-line">
+    <div className="divide-y divide-line border-y border-line">
       {criteria.map((c) => {
         const current = scores[c.key];
         return (
-          <div key={c.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap">
+          <div key={c.key} className="flex flex-wrap items-center justify-between gap-2 py-2.5 sm:flex-nowrap">
             <span className="text-sm font-medium">{c.label}</span>
             <div role="radiogroup" aria-label={c.label} className="flex gap-1">
               {SCALE.map((n) => {

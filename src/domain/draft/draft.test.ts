@@ -39,7 +39,20 @@ describe("buildPool", () => {
   });
 
   it("conta por primária na ordem canônica", () => {
-    expect(countByPrimary(pool)).toEqual({ GK: 1, CB: 2, CDM: 1, MID: 2, WING: 1, ST: 2 });
+    expect(countByPrimary(pool)).toEqual({
+      GK: 1,
+      CB: 2,
+      FB: 0,
+      WING: 1,
+      CDM: 1,
+      MID: 2,
+      RM: 0,
+      LM: 0,
+      CAM: 0,
+      RW: 0,
+      LW: 0,
+      ST: 2,
+    });
   });
 });
 

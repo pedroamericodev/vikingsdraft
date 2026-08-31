@@ -76,7 +76,7 @@ export function PlayerForm(props: Props) {
   );
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex max-w-3xl flex-col gap-4" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex max-w-3xl flex-col gap-7" noValidate>
       <FormSection title="Dados pessoais">
         <Field label="Nickname" htmlFor="nickname" required error={errors.nickname?.message}>
           <Input id="nickname" autoComplete="off" aria-invalid={!!errors.nickname} {...register("nickname")} />
@@ -208,7 +208,7 @@ export function PlayerForm(props: Props) {
         </div>
       ) : null}
 
-      <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-line bg-bg/95 py-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-1 flex items-center justify-end gap-2 border-t border-line bg-bg/95 px-1 py-3 backdrop-blur">
         <Link
           href={props.mode === "edit" ? `/admin/jogadores/${props.registrationId}` : "/admin/jogadores"}
           className={buttonVariants({ variant: "ghost" })}

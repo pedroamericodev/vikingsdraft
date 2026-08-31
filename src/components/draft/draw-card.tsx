@@ -121,20 +121,25 @@ export function DrawCard({
 
   const canDraw = status === "LIVE" && poolTotal > 0 && currentTeamName != null;
   return (
-    <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 border border-line bg-bg-alt p-5 text-center">
-      <div className="vl-eyebrow">{status === "PAUSED" ? "Draft pausado" : "Próximo sorteio"}</div>
-      <div className="font-display text-[clamp(28px,3.5vw,48px)] leading-[0.9] font-extrabold uppercase">
-        {currentTeamName ?? "—"}
+    <div className="flex min-h-[150px] flex-wrap items-center justify-between gap-5 border border-line bg-bg-alt px-6 py-5">
+      <div>
+        <div className="vl-eyebrow">{status === "PAUSED" ? "Draft pausado" : "Próximo sorteio"}</div>
+        <div className="mt-2 font-display text-[clamp(28px,3.5vw,48px)] leading-[0.9] font-extrabold uppercase">
+          {currentTeamName ?? "—"}
+        </div>
+        <div className="mt-2 text-xs text-text-dim">
+          {poolTotal} {poolTotal === 1 ? "jogador" : "jogadores"} no pool
+        </div>
       </div>
-      <div className="text-xs text-text-dim">
-        {poolTotal} {poolTotal === 1 ? "jogador" : "jogadores"} no pool
+      <div className="flex flex-col items-end gap-2">
+        <Button size="lg" className="min-w-[220px]" disabled={!canDraw || pending} onClick={draw}>
+          <Dices aria-hidden /> {pending ? "Sorteando..." : "Sortear"}
+        </Button>
+        {status === "PAUSED" ? <p className="text-xs text-text-faint">Retome o Draft para continuar.</p> : null}
+        {status === "LIVE" && poolTotal === 0 ? (
+          <p className="text-xs text-warn">Pool vazio. Finalize o draft.</p>
+        ) : null}
       </div>
-      <Button size="lg" className="min-w-[220px]" disabled={!canDraw || pending} onClick={draw}>
-        <Dices aria-hidden /> {pending ? "Sorteando..." : "Sortear"}
-      </Button>
-      {status === "LIVE" && poolTotal === 0 ? (
-        <p className="text-xs text-warn">Pool vazio. Finalize o draft.</p>
-      ) : null}
     </div>
   );
 }

@@ -45,8 +45,8 @@ export function PendencyTable({ items }: { items: PendencyItem[] }) {
 export function PendencySummary({ counts }: { counts: Record<PendencyKey, number> }) {
   const total = PENDENCY_KEYS.reduce((acc, k) => acc + counts[k], 0);
   return (
-    <div className="border border-line bg-bg-alt">
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
+    <div className="border-y border-line">
+      <div className="flex items-center justify-between border-b border-line py-3">
         <div>
           <div className="vl-eyebrow">Pendências</div>
           <div className="font-display text-2xl leading-none font-extrabold uppercase">
@@ -62,7 +62,7 @@ export function PendencySummary({ counts }: { counts: Record<PendencyKey, number
           <li key={k}>
             <Link
               href={`/admin/pendencias#${k}`}
-              className="flex items-center justify-between px-4 py-2 text-sm transition-colors hover:bg-surface-hover"
+              className="flex items-center justify-between py-2 text-sm transition-colors hover:bg-surface-hover"
             >
               <span className={counts[k] > 0 ? "text-text" : "text-text-faint"}>{PENDENCY_LABELS[k].title}</span>
               <span

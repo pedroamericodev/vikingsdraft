@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
+import { AlertTriangle } from "lucide-react";
 import { PositionStack } from "@/components/domain/position-badge";
-import { POSITION_SHORT } from "@/domain/positions";
+import { POSITION_SHORT, positionLevel } from "@/domain/positions";
 import type { DraftMode } from "@/domain/statuses";
 import type { BoardTeam } from "@/server/services/draft";
 import { RemovePickButton } from "./remove-pick-button";
@@ -22,7 +23,7 @@ export function TeamColumns({
     return <p className="text-sm text-text-dim">Nenhum time cadastrado.</p>;
   }
   return (
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {teams.map((team) => {
         const current = team.id === currentTeamId;
         const remaining = targetPerTeam != null ? Math.max(0, targetPerTeam - team.confirmedCount) : null;
@@ -53,11 +54,16 @@ export function TeamColumns({
               {team.players.map((p) => (
                 <li key={p.pickId} className="group flex items-center gap-2 px-3 py-1.5 text-sm">
                   <span className="w-6 font-mono text-[10px] text-text-faint">#{p.pickNumber}</span>
-                  <span className="min-w-0 flex-1 truncate font-semibold">{p.nickname}</span>
+                  <span className="min-w-0 flex-1 break-words font-semibold leading-tight">{p.nickname}</span>
                   {mode === "BALANCED" && p.assignedPosition ? (
                     <span className="font-mono text-[10px] font-semibold text-brand-soft">{POSITION_SHORT[p.assignedPosition]}</span>
                   ) : null}
                   <PositionStack set={p.positions} />
+                  {p.assignedPosition && positionLevel(p.positions, p.assignedPosition) === null ? (
+                    <span title="Jogador escalado fora das posições cadastradas" className="text-warn">
+                      <AlertTriangle className="size-3.5" aria-hidden />
+                    </span>
+                  ) : null}
                   {canRemove ? <RemovePickButton pickId={p.pickId} nickname={p.nickname} teamName={team.name} /> : null}
                 </li>
               ))}
