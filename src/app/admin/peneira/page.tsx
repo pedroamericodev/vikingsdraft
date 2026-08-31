@@ -26,14 +26,14 @@ export default async function PeneiraPage() {
       <PageHeader
         eyebrow={event.name}
         title="Peneira"
-        description="Sessões de teste: convocação, check-in e times de teste."
+        description="Sessões de teste: check-in e times de teste."
         actions={newButton}
       />
 
       {sessions.length === 0 ? (
         <EmptyState
           title="Nenhuma sessão"
-          description="Crie a primeira sessão para convocar jogadores e montar os times de teste."
+          description="Crie a primeira sessão para registrar presença e montar os times de teste."
           action={newButton}
         />
       ) : (
@@ -54,7 +54,7 @@ export default async function PeneiraPage() {
                   <SessionStatusBadge status={s.status} />
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 font-mono text-[10px] tracking-wide text-text-faint uppercase">
-                  <span>{s.called} convocados</span>
+                  <span>{s.called} jogadores</span>
                   <span className="text-ok">{s.present} presentes</span>
                   <span className="text-danger">{s.absent} ausentes</span>
                   <span>{s.pending} pendentes</span>

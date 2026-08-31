@@ -9,7 +9,7 @@ export default async function NovaSessaoPage() {
   const defaultDate = new Date().toISOString().slice(0, 10);
   return (
     <div>
-      <PageHeader eyebrow={event.name} title="Nova sessão" description="Uma sessão é um encontro de peneira: data, convocados, presença e partidas de teste." />
+      <PageHeader eyebrow={event.name} title="Nova sessão" description="Uma sessão é um encontro de peneira: data, presença e partidas de teste." />
       <SessionForm defaultDate={defaultDate} />
     </div>
   );

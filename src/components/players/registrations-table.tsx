@@ -1,9 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,8 +11,6 @@ import { EmptyState } from "@/components/admin/empty-state";
 import { formatScore } from "@/domain/format";
 import { POSITION_SHORT, type Position, type PositionLevel } from "@/domain/positions";
 import type { RegistrationListRow } from "@/server/services/players";
-import { bulkChangeRegistrationStatusAction } from "@/server/actions/players";
-import { CallUpSheet, canCallUp, type OpenSession } from "./registration-actions";
 import { RegistrationActions } from "./registration-actions";
 
 const GROUP_LABEL: Record<PositionLevel, string> = { 1: "PRIMÁRIO", 2: "SECUNDÁRIO", 3: "TERCIÁRIO" };
@@ -23,21 +19,16 @@ type Group = { level: PositionLevel | null; label: string | null; rows: Registra
 
 export function RegistrationsTable({
   rows,
-  sessions,
   pos,
   grouped,
 }: {
   rows: RegistrationListRow[];
-  sessions: OpenSession[];
   /** Posição filtrada (mostra a coluna de nível). */
   pos: Position | null;
   /** Agrupar por nível (filtro "qualquer nível"). */
   grouped: boolean;
 }) {
-  const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [callUpOpen, setCallUpOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
 
   const groups = useMemo<Group[]>(() => {
     if (!grouped || !pos) return [{ level: null, label: null, rows }];
@@ -63,26 +54,10 @@ export function RegistrationsTable({
       return next;
     });
 
-  const bulk = (target: "CONFIRMED", label: string) => {
-    startTransition(async () => {
-      const res = await bulkChangeRegistrationStatusAction(selectedIds, target);
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      const { changed, failed } = res.data;
-      if (changed > 0) toast.success(`${label}: ${changed} alterado(s).`);
-      if (failed.length > 0) toast.warning(`${failed.length} não alterado(s): ${failed[0].error}`);
-      setSelected(new Set());
-      router.refresh();
-    });
-  };
-
   if (rows.length === 0) {
     return <EmptyState title="Nenhum jogador" description="Nenhuma inscrição corresponde aos filtros." />;
   }
 
-  const callUpIds = rows.filter((r) => selected.has(r.id) && canCallUp(r.status)).map((r) => r.id);
   const colSpan = 12 + (pos ? 1 : 0);
 
   return (
@@ -90,26 +65,10 @@ export function RegistrationsTable({
       {selectedIds.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 border border-brand/40 bg-brand/10 px-3 py-2 text-sm">
           <span className="font-semibold">{selectedIds.length} selecionado(s)</span>
-          <Button size="sm" variant="outline" onClick={() => bulk("CONFIRMED", "Confirmar")} disabled={pending}>
-            Confirmar
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setCallUpOpen(true)} disabled={pending || callUpIds.length === 0}>
-            Convocar{callUpIds.length !== selectedIds.length ? ` (${callUpIds.length})` : ""}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())} disabled={pending}>
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
             Limpar
           </Button>
         </div>
-      ) : null}
-
-      {callUpOpen ? (
-        <CallUpSheet
-          open={callUpOpen}
-          onOpenChange={setCallUpOpen}
-          registrationIds={callUpIds}
-          sessions={sessions}
-          onDone={() => setSelected(new Set())}
-        />
       ) : null}
 
       <div className="border-y border-line">
@@ -171,7 +130,7 @@ export function RegistrationsTable({
                     </TableCell>
                     <TableCell className="py-1.5 text-text-dim">{r.finalTeam?.name ?? "—"}</TableCell>
                     <TableCell className="py-1 pr-2 text-right">
-                      <RegistrationActions registrationId={r.id} status={r.status} sessions={sessions} />
+                      <RegistrationActions registrationId={r.id} status={r.status} />
                     </TableCell>
                   </TableRow>
                 ))}

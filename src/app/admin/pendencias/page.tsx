@@ -17,7 +17,7 @@ export default async function PendenciasPage() {
       <PageHeader
         eyebrow={event.name}
         title="Pendências"
-        description="Quem ainda precisa jogar, ser avaliado, convocado ou sorteado. Cada jogador pode aparecer em mais de uma lista."
+        description="Quem ainda precisa jogar, ser avaliado ou sorteado. Cada jogador pode aparecer em mais de uma lista."
       />
 
       <nav aria-label="Seções" className="vl-scroll-x mb-8 flex gap-1 overflow-x-auto border-b border-line pb-2">

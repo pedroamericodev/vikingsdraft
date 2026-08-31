@@ -70,7 +70,7 @@ export function CheckinList({ sessionId, players }: { sessionId: string; players
   }
 
   if (players.length === 0) {
-    return <EmptyState title="Sem convocados" description="Convoque jogadores na aba Convocação antes do check-in." />;
+    return <EmptyState title="Sem jogadores" description="Os jogadores ativos entram automaticamente quando a sessão é criada." />;
   }
 
   return (
@@ -84,7 +84,7 @@ export function CheckinList({ sessionId, players }: { sessionId: string; players
             placeholder="Buscar jogador"
             className="w-64 pl-7"
             autoFocus
-            aria-label="Buscar convocado"
+            aria-label="Buscar jogador"
           />
         </div>
         <label className="flex cursor-pointer items-center gap-1.5 text-xs text-text-dim select-none">
@@ -105,7 +105,7 @@ export function CheckinList({ sessionId, players }: { sessionId: string; players
       </div>
 
       {visible.length === 0 ? (
-        <p className="px-2 py-6 text-center text-sm text-text-dim">Nenhum convocado bate com a busca.</p>
+        <p className="px-2 py-6 text-center text-sm text-text-dim">Nenhum jogador bate com a busca.</p>
       ) : (
         <ul className="divide-y divide-line border-y border-line">
           {visible.map((p) => {

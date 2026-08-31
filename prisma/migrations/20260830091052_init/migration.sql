@@ -1,6 +1,9 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateTable
 CREATE TABLE "Player" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "publicId" TEXT NOT NULL,
     "name" TEXT,
     "nickname" TEXT NOT NULL,
@@ -10,29 +13,33 @@ CREATE TABLE "Player" (
     "platform" TEXT,
     "city" TEXT,
     "state" TEXT,
-    "birthDate" DATETIME,
+    "birthDate" TIMESTAMP(3),
     "notes" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Player_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TryoutEvent" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "publicId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
     "description" TEXT,
-    "startDate" DATETIME,
-    "endDate" DATETIME,
+    "startDate" TIMESTAMP(3),
+    "endDate" TIMESTAMP(3),
     "status" TEXT NOT NULL DEFAULT 'DRAFT',
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "TryoutEvent_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TryoutRegistration" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "playerId" TEXT NOT NULL,
     "eventId" TEXT NOT NULL,
     "primaryPosition" TEXT NOT NULL,
@@ -46,111 +53,114 @@ CREATE TABLE "TryoutRegistration" (
     "availability" TEXT,
     "registrationSource" TEXT,
     "status" TEXT NOT NULL DEFAULT 'REGISTERED',
-    "registeredAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL,
-    CONSTRAINT "TryoutRegistration_playerId_fkey" FOREIGN KEY ("playerId") REFERENCES "Player" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "TryoutRegistration_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "registeredAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "TryoutRegistration_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TryoutSession" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "eventId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "date" DATETIME NOT NULL,
+    "date" TIMESTAMP(3) NOT NULL,
     "startTime" TEXT,
     "status" TEXT NOT NULL DEFAULT 'PLANNED',
     "notes" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL,
-    CONSTRAINT "TryoutSession_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "TryoutSession_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TryoutSessionPlayer" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "sessionId" TEXT NOT NULL,
     "registrationId" TEXT NOT NULL,
     "attendance" TEXT NOT NULL DEFAULT 'PENDING',
-    "calledAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "checkedAt" DATETIME,
-    CONSTRAINT "TryoutSessionPlayer_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "TryoutSession" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "TryoutSessionPlayer_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "calledAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "checkedAt" TIMESTAMP(3),
+
+    CONSTRAINT "TryoutSessionPlayer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TryoutMatch" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "sessionId" TEXT NOT NULL,
     "name" TEXT,
     "teamAName" TEXT NOT NULL DEFAULT 'Time A',
     "teamBName" TEXT NOT NULL DEFAULT 'Time B',
     "scoreA" INTEGER,
     "scoreB" INTEGER,
-    "startedAt" DATETIME,
-    "endedAt" DATETIME,
+    "startedAt" TIMESTAMP(3),
+    "endedAt" TIMESTAMP(3),
     "notes" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL,
-    CONSTRAINT "TryoutMatch_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "TryoutSession" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "TryoutMatch_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "TryoutMatchPlayer" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "matchId" TEXT NOT NULL,
     "registrationId" TEXT NOT NULL,
     "team" TEXT NOT NULL,
     "position" TEXT NOT NULL,
-    CONSTRAINT "TryoutMatchPlayer_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "TryoutMatch" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "TryoutMatchPlayer_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+
+    CONSTRAINT "TryoutMatchPlayer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "Evaluation" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "registrationId" TEXT NOT NULL,
     "sessionId" TEXT,
     "matchId" TEXT,
     "positionPlayed" TEXT,
     "criteria" TEXT NOT NULL,
-    "overall" REAL NOT NULL,
+    "overall" DOUBLE PRECISION NOT NULL,
     "comment" TEXT,
     "evaluator" TEXT,
     "isSecond" BOOLEAN NOT NULL DEFAULT false,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL,
-    "deletedAt" DATETIME,
-    CONSTRAINT "Evaluation_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "Evaluation_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "TryoutSession" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT "Evaluation_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "TryoutMatch" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "deletedAt" TIMESTAMP(3),
+
+    CONSTRAINT "Evaluation_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "PlayerNote" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "registrationId" TEXT NOT NULL,
     "text" TEXT NOT NULL,
     "author" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "PlayerNote_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "PlayerNote_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "RegistrationStatusHistory" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "registrationId" TEXT NOT NULL,
     "previousStatus" TEXT,
     "newStatus" TEXT NOT NULL,
     "reason" TEXT,
     "actor" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "RegistrationStatusHistory_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "RegistrationStatusHistory_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "Draft" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "publicId" TEXT NOT NULL,
     "eventId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -160,16 +170,17 @@ CREATE TABLE "Draft" (
     "composition" TEXT,
     "round" INTEGER NOT NULL DEFAULT 1,
     "currentTeamIndex" INTEGER NOT NULL DEFAULT 0,
-    "startedAt" DATETIME,
-    "finishedAt" DATETIME,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL,
-    CONSTRAINT "Draft_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "startedAt" TIMESTAMP(3),
+    "finishedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Draft_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "DraftTeam" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "publicId" TEXT NOT NULL,
     "draftId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -177,13 +188,14 @@ CREATE TABLE "DraftTeam" (
     "logo" TEXT,
     "captain" TEXT,
     "draftOrder" INTEGER,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "DraftTeam_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "DraftTeam_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "DraftPick" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "draftId" TEXT NOT NULL,
     "teamId" TEXT NOT NULL,
     "registrationId" TEXT NOT NULL,
@@ -195,48 +207,50 @@ CREATE TABLE "DraftPick" (
     "seed" TEXT,
     "invalidReason" TEXT,
     "invalidNote" TEXT,
-    "drawnAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "confirmedAt" DATETIME,
-    "invalidatedAt" DATETIME,
-    CONSTRAINT "DraftPick_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "DraftPick_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "DraftTeam" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "DraftPick_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "drawnAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "confirmedAt" TIMESTAMP(3),
+    "invalidatedAt" TIMESTAMP(3),
+
+    CONSTRAINT "DraftPick_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "DraftEvent" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "draftId" TEXT NOT NULL,
     "type" TEXT NOT NULL,
     "payload" TEXT NOT NULL,
     "actor" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "DraftEvent_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "DraftEvent_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "IntegrationExport" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "eventId" TEXT NOT NULL,
     "draftId" TEXT,
     "format" TEXT NOT NULL,
     "target" TEXT,
     "payload" TEXT NOT NULL,
     "actor" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "IntegrationExport_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "IntegrationExport_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "IntegrationExport_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "AuditLog" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "action" TEXT NOT NULL,
     "entity" TEXT NOT NULL,
     "entityId" TEXT,
     "payload" TEXT,
     "actor" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -334,3 +348,66 @@ CREATE INDEX "AuditLog_entity_entityId_idx" ON "AuditLog"("entity", "entityId");
 
 -- CreateIndex
 CREATE INDEX "AuditLog_createdAt_idx" ON "AuditLog"("createdAt");
+
+-- AddForeignKey
+ALTER TABLE "TryoutRegistration" ADD CONSTRAINT "TryoutRegistration_playerId_fkey" FOREIGN KEY ("playerId") REFERENCES "Player"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TryoutRegistration" ADD CONSTRAINT "TryoutRegistration_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TryoutSession" ADD CONSTRAINT "TryoutSession_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TryoutSessionPlayer" ADD CONSTRAINT "TryoutSessionPlayer_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "TryoutSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TryoutSessionPlayer" ADD CONSTRAINT "TryoutSessionPlayer_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TryoutMatch" ADD CONSTRAINT "TryoutMatch_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "TryoutSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TryoutMatchPlayer" ADD CONSTRAINT "TryoutMatchPlayer_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "TryoutMatch"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TryoutMatchPlayer" ADD CONSTRAINT "TryoutMatchPlayer_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Evaluation" ADD CONSTRAINT "Evaluation_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Evaluation" ADD CONSTRAINT "Evaluation_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "TryoutSession"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Evaluation" ADD CONSTRAINT "Evaluation_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "TryoutMatch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PlayerNote" ADD CONSTRAINT "PlayerNote_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "RegistrationStatusHistory" ADD CONSTRAINT "RegistrationStatusHistory_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Draft" ADD CONSTRAINT "Draft_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DraftTeam" ADD CONSTRAINT "DraftTeam_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DraftPick" ADD CONSTRAINT "DraftPick_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DraftPick" ADD CONSTRAINT "DraftPick_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "DraftTeam"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DraftPick" ADD CONSTRAINT "DraftPick_registrationId_fkey" FOREIGN KEY ("registrationId") REFERENCES "TryoutRegistration"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "DraftEvent" ADD CONSTRAINT "DraftEvent_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "IntegrationExport" ADD CONSTRAINT "IntegrationExport_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "TryoutEvent"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "IntegrationExport" ADD CONSTRAINT "IntegrationExport_draftId_fkey" FOREIGN KEY ("draftId") REFERENCES "Draft"("id") ON DELETE SET NULL ON UPDATE CASCADE;

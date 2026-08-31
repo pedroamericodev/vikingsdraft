@@ -108,18 +108,35 @@ export type CreateSessionInput = {
 export async function createSession(eventId: string, input: CreateSessionInput, actor: string) {
   const name = input.name.trim();
   if (!name) throw new DomainError("Nome da sessão é obrigatório.");
-  const session = await prisma.tryoutSession.create({
-    data: {
-      eventId,
-      name,
-      date: input.date,
-      startTime: input.startTime?.trim() || null,
-      notes: input.notes?.trim() || null,
-    },
-    select: { id: true },
+  return prisma.$transaction(async (tx) => {
+    const registrations = await tx.tryoutRegistration.findMany({
+      where: { eventId, status: { notIn: [...INACTIVE_REGISTRATION_STATUSES] } },
+      select: { id: true },
+    });
+    const session = await tx.tryoutSession.create({
+      data: {
+        eventId,
+        name,
+        date: input.date,
+        startTime: input.startTime?.trim() || null,
+        notes: input.notes?.trim() || null,
+        players: {
+          createMany: {
+            data: registrations.map((registration) => ({ registrationId: registration.id })),
+          },
+        },
+      },
+      select: { id: true },
+    });
+    await logAudit(tx, {
+      action: "SESSION_CREATED",
+      entity: "TryoutSession",
+      entityId: session.id,
+      payload: { participantsCreated: registrations.length },
+      actor,
+    });
+    return session;
   });
-  await logAudit(prisma, { action: "SESSION_CREATED", entity: "TryoutSession", entityId: session.id, actor });
-  return session;
 }
 
 export async function setSessionStatus(sessionId: string, status: SessionStatus, actor: string) {
@@ -149,7 +166,7 @@ export async function setSessionStatus(sessionId: string, status: SessionStatus,
 }
 
 /* ------------------------------------------------------------------ */
-/* Convocados / presença                                               */
+/* Participantes / presença                                             */
 /* ------------------------------------------------------------------ */
 
 export type SessionPlayerRow = {
@@ -218,69 +235,32 @@ export type CallableRegistration = {
   registeredAt: Date;
 };
 
-/** Inscrições do evento ainda não convocadas para a sessão e dentro do processo. */
+/**
+ * Compatibilidade temporária para a interface de convocação legada.
+ * Participantes agora são criados junto da sessão, portanto não há jogadores
+ * disponíveis para convocação manual.
+ */
 export async function listCallableRegistrations(
   eventId: string,
   sessionId: string,
   filter: { q?: string | null; position?: Position | null } = {},
 ): Promise<CallableRegistration[]> {
-  const q = filter.q?.trim();
-  const rows = await prisma.tryoutRegistration.findMany({
-    where: {
-      eventId,
-      status: { notIn: [...INACTIVE_REGISTRATION_STATUSES] },
-      sessionPlayers: { none: { sessionId } },
-      ...(filter.position
-        ? {
-            OR: [
-              { primaryPosition: filter.position },
-              { secondaryPosition: filter.position },
-              { tertiaryPosition: filter.position },
-            ],
-          }
-        : {}),
-      ...(q
-        ? {
-            player: {
-              OR: [{ nickname: { contains: q } }, { name: { contains: q } }, { discord: { contains: q } }],
-            },
-          }
-        : {}),
-    },
-    include: { player: { select: { nickname: true, name: true, discord: true } } },
-    orderBy: [{ player: { nickname: "asc" } }],
-  });
-  return rows.map((r) => ({
-    id: r.id,
-    nickname: r.player.nickname,
-    name: r.player.name,
-    discord: r.player.discord,
-    positions: toPositionSet(r),
-    status: registrationStatusSchema.parse(r.status),
-    registeredAt: r.registeredAt,
-  }));
+  void eventId;
+  void sessionId;
+  void filter;
+  return [];
 }
 
-/** Desconvoca. Recusa se o jogador já foi escalado em partida desta sessão. */
+/**
+ * Compatibilidade temporária para a interface de convocação legada.
+ * Participantes da sessão não são removidos: a operação correta é registrar
+ * presença ou ausência, preservando o histórico da sessão.
+ */
 export async function removeFromSession(sessionId: string, registrationId: string, actor: string) {
-  const sp = await prisma.tryoutSessionPlayer.findUnique({
-    where: { sessionId_registrationId: { sessionId, registrationId } },
-    select: { id: true, registration: { select: { matchPlayers: { where: { match: { sessionId } }, select: { id: true } } } } },
-  });
-  if (!sp) throw new DomainError("Jogador não está convocado nesta sessão.");
-  if (sp.registration.matchPlayers.length > 0) {
-    throw new DomainError("Jogador está escalado em partida desta sessão. Remova da partida antes.");
-  }
-  await prisma.$transaction(async (tx) => {
-    await tx.tryoutSessionPlayer.delete({ where: { id: sp.id } });
-    await logAudit(tx, {
-      action: "SESSION_CALLUP_REMOVED",
-      entity: "TryoutSession",
-      entityId: sessionId,
-      payload: { registrationId },
-      actor,
-    });
-  });
+  void sessionId;
+  void registrationId;
+  void actor;
+  throw new DomainError("Participantes são incluídos automaticamente ao criar a sessão. Registre presença ou ausência em vez de removê-los.");
 }
 
 /**
@@ -294,7 +274,7 @@ export async function setAttendance(sessionId: string, registrationId: string, a
       where: { sessionId_registrationId: { sessionId, registrationId } },
       select: { id: true, attendance: true },
     });
-    if (!sp) throw new DomainError("Jogador não está convocado nesta sessão.");
+    if (!sp) throw new DomainError("Jogador não participa desta sessão.");
     const updated = await tx.tryoutSessionPlayer.update({
       where: { id: sp.id },
       data: { attendance, checkedAt: attendance === "PENDING" ? null : new Date() },
@@ -328,7 +308,7 @@ export async function markAbsentFromProcess(sessionId: string, registrationId: s
       where: { sessionId_registrationId: { sessionId, registrationId } },
       select: { id: true, attendance: true, session: { select: { name: true } } },
     });
-    if (!sp) throw new DomainError("Jogador não está convocado nesta sessão.");
+    if (!sp) throw new DomainError("Jogador não participa desta sessão.");
     if (sp.attendance !== "ABSENT") {
       await tx.tryoutSessionPlayer.update({
         where: { id: sp.id },

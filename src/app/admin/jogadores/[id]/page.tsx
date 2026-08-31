@@ -24,13 +24,11 @@ import {
 } from "@/domain/statuses";
 import { getCurrentEvent } from "@/server/services/events";
 import { getRegistrationProfile } from "@/server/services/players";
-import { listOpenSessions } from "@/server/services/session-callups";
 
 export default async function PlayerProfilePage(props: PageProps<"/admin/jogadores/[id]">) {
   const { id } = await props.params;
   const [reg, event] = await Promise.all([getRegistrationProfile(id), getCurrentEvent()]);
   if (!reg || !event || reg.eventId !== event.id) notFound();
-  const sessions = await listOpenSessions(reg.eventId);
   const p = reg.player;
 
   return (
@@ -56,7 +54,7 @@ export default async function PlayerProfilePage(props: PageProps<"/admin/jogador
           </ToneBadge>
         ) : null}
         <div className="ml-auto">
-          <RegistrationActions registrationId={reg.id} status={reg.status} sessions={sessions} variant="buttons" />
+          <RegistrationActions registrationId={reg.id} status={reg.status} variant="buttons" />
         </div>
       </div>
 
@@ -98,7 +96,7 @@ export default async function PlayerProfilePage(props: PageProps<"/admin/jogador
 
         <Section title={`Sessões (${reg.sessionPlayers.length})`}>
           {reg.sessionPlayers.length === 0 ? (
-            <Empty>Não convocado ainda.</Empty>
+            <Empty>Ainda não participou de uma sessão.</Empty>
           ) : (
             <Table className="text-xs">
               <TableHeader>

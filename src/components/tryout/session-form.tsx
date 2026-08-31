@@ -28,7 +28,7 @@ export function SessionForm({ defaultDate }: { defaultDate: string }) {
         return;
       }
       toast.success("Sessão criada.");
-      router.push(`/admin/peneira/sessoes/${res.data.id}?tab=convocacao`);
+      router.push(`/admin/peneira/sessoes/${res.data.id}?tab=checkin`);
     });
   }
 
@@ -36,7 +36,7 @@ export function SessionForm({ defaultDate }: { defaultDate: string }) {
     <form onSubmit={onSubmit} className="max-w-xl space-y-5 border-y border-line bg-bg-alt py-5 sm:px-5">
       <div>
         <div className="vl-eyebrow">Preparação</div>
-        <p className="mt-1 text-sm text-text-dim">Defina o encontro antes de abrir a convocação.</p>
+        <p className="mt-1 text-sm text-text-dim">Os jogadores ativos entram automaticamente na sessão.</p>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="name">Nome</Label>

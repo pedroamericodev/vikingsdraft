@@ -7,7 +7,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { PlayersFilterBar } from "@/components/players/filter-bar";
 import { RegistrationsTable } from "@/components/players/registrations-table";
 import { getCurrentEvent } from "@/server/services/events";
-import { listOpenSessions } from "@/server/services/session-callups";
 import { getRegistrationList, type RegistrationListFilters } from "@/server/services/players";
 import { isPosition } from "@/domain/positions";
 import { CURRENT_REGISTRATION_STATUSES, type RegistrationStatus } from "@/domain/statuses";
@@ -41,7 +40,7 @@ export default async function PlayersPage(props: PageProps<"/admin/jogadores">) 
   if (!event) return <NoEventState />;
 
   const filters = parseListFilters(await props.searchParams);
-  const [list, sessions] = await Promise.all([getRegistrationList(event.id, filters), listOpenSessions(event.id)]);
+  const list = await getRegistrationList(event.id, filters);
 
   return (
     <>
@@ -67,7 +66,6 @@ export default async function PlayersPage(props: PageProps<"/admin/jogadores">) 
       </Suspense>
       <RegistrationsTable
         rows={list.rows}
-        sessions={sessions}
         pos={filters.pos ?? null}
         grouped={filters.posLevel === "any"}
       />

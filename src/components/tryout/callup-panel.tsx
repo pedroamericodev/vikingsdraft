@@ -39,9 +39,7 @@ export function CallupPanel({
         return;
       }
       setSelected(new Set());
-      const { created, skipped } = res.data;
-      if (skipped.length > 0) toast.warning(`${created} convocado(s); ${skipped.length} ignorado(s): ${skipped[0].reason}`);
-      else toast.success(`${created} convocado(s).`);
+      toast.success("Jogadores incluídos na sessão.");
     });
   }
 

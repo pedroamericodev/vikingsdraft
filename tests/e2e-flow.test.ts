@@ -10,7 +10,6 @@ import { createEvent } from "@/server/services/events";
 import { createRegistration } from "@/server/services/players";
 import { changeRegistrationStatus } from "@/server/services/registration-status";
 import { createSession, setAttendance } from "@/server/services/sessions";
-import { callUpRegistrations } from "@/server/services/session-callups";
 import { assignMatchPlayer, createMatch } from "@/server/services/matches";
 import { createEvaluation, listRegistrationEvaluations } from "@/server/services/evaluations";
 import {
@@ -85,13 +84,15 @@ describe("fluxo completo: inscrição → peneira → avaliação → draft → 
     expect(await registrationStatus(created.id)).toBe("CONFIRMED");
   });
 
-  it("cria sessão, convoca e faz check-in", async () => {
+  it("cria sessão com participante automático e faz check-in", async () => {
     const session = await createSession(ctx.eventId, { name: "Sessão 1", date: new Date("2026-09-05T00:00:00.000Z") }, ACTOR);
     ctx.sessionId = session.id;
 
-    const callUp = await callUpRegistrations(session.id, [ctx.registrationId], ACTOR);
-    expect(callUp).toEqual({ created: 1, skipped: [] });
-    expect(await registrationStatus(ctx.registrationId)).toBe("TRYOUT_PENDING");
+    const participant = await prisma.tryoutSessionPlayer.findUniqueOrThrow({
+      where: { sessionId_registrationId: { sessionId: session.id, registrationId: ctx.registrationId } },
+    });
+    expect(participant.attendance).toBe("PENDING");
+    expect(await registrationStatus(ctx.registrationId)).toBe("CONFIRMED");
 
     const attendance = await setAttendance(session.id, ctx.registrationId, "PRESENT", ACTOR);
     expect(attendance.attendance).toBe("PRESENT");

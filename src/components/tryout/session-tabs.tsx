@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-export const SESSION_TABS = ["convocacao", "checkin", "partidas"] as const;
+export const SESSION_TABS = ["checkin", "partidas"] as const;
 export type SessionTab = (typeof SESSION_TABS)[number];
 
 export function parseSessionTab(raw: string | string[] | undefined): SessionTab {
-  return typeof raw === "string" && (SESSION_TABS as readonly string[]).includes(raw) ? (raw as SessionTab) : "convocacao";
+  return typeof raw === "string" && (SESSION_TABS as readonly string[]).includes(raw) ? (raw as SessionTab) : "checkin";
 }
 
 export function SessionTabs({
@@ -18,12 +18,11 @@ export function SessionTabs({
   counts: Partial<Record<SessionTab, number>>;
 }) {
   const items: { key: SessionTab; label: string }[] = [
-    { key: "convocacao", label: "Convocação" },
     { key: "checkin", label: "Check-in" },
     { key: "partidas", label: "Times & partidas" },
   ];
   return (
-    <nav aria-label="Etapas da sessão" className="vl-scroll-x mb-6 flex min-w-[620px] overflow-x-auto border-b border-line">
+    <nav aria-label="Etapas da sessão" className="mb-6 flex border-b border-line">
       {items.map((item, index) => {
         const isActive = item.key === active;
         const count = counts[item.key];

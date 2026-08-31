@@ -5,8 +5,6 @@ import { PageHeader } from "@/components/admin/page-header";
 import { NoEventState } from "@/components/admin/no-event-state";
 import { EmptyState } from "@/components/admin/empty-state";
 import { SessionStatusBadge, ToneBadge } from "@/components/domain/status-badge";
-import { CallupFilters } from "@/components/tryout/callup-filters";
-import { CallupPanel } from "@/components/tryout/callup-panel";
 import { CheckinList } from "@/components/tryout/checkin-list";
 import { MatchBoard } from "@/components/tryout/match-board";
 import { MatchControls } from "@/components/tryout/match-controls";
@@ -14,14 +12,12 @@ import { MatchCreateForm } from "@/components/tryout/match-create-form";
 import { SessionStatusActions } from "@/components/tryout/session-status-actions";
 import { SessionTabs, parseSessionTab } from "@/components/tryout/session-tabs";
 import { formatDate } from "@/domain/format";
-import { isPosition } from "@/domain/positions";
 import { getCurrentEvent } from "@/server/services/events";
 import { getMatchCandidates, getMatchLineup, listSessionMatches } from "@/server/services/matches";
 import {
   SESSION_TRANSITIONS,
   getSessionPlayers,
   getSessionSummary,
-  listCallableRegistrations,
 } from "@/server/services/sessions";
 
 function one(v: string | string[] | undefined): string {
@@ -35,7 +31,6 @@ export default async function SessaoPage(props: PageProps<"/admin/peneira/sessoe
   if (!session || session.eventId !== event.id) notFound();
 
   const tab = parseSessionTab(searchParams.tab);
-  const canCallUp = session.status !== "FINISHED" && session.status !== "CANCELLED";
 
   return (
     <div>
@@ -52,7 +47,7 @@ export default async function SessaoPage(props: PageProps<"/admin/peneira/sessoe
       />
 
       <section aria-label="Resumo da sessão" className="mb-5 flex flex-wrap divide-x divide-line border-y border-line bg-bg-alt">
-        <SessionMetric label="Convocados" value={session.called} />
+        <SessionMetric label="Jogadores" value={session.called} />
         <SessionMetric label="Presentes" value={session.present} tone="text-ok" />
         <SessionMetric label="Ausentes" value={session.absent} tone="text-danger" />
         <SessionMetric label="Pendentes" value={session.pending} />
@@ -62,10 +57,9 @@ export default async function SessaoPage(props: PageProps<"/admin/peneira/sessoe
       <SessionTabs
         sessionId={session.id}
         active={tab}
-        counts={{ convocacao: session.called, checkin: session.pending, partidas: session.matches }}
+        counts={{ checkin: session.pending, partidas: session.matches }}
       />
 
-      {tab === "convocacao" ? <CallupTab eventId={event.id} sessionId={session.id} searchParams={searchParams} canCallUp={canCallUp} /> : null}
       {tab === "checkin" ? <CheckinTab sessionId={session.id} /> : null}
       {tab === "partidas" ? <MatchesTab sessionId={session.id} searchParams={searchParams} cancelled={session.status === "CANCELLED"} /> : null}
     </div>
@@ -77,41 +71,6 @@ function SessionMetric({ label, value, tone = "text-text" }: { label: string; va
     <div className="min-w-28 flex-1 px-3 py-2.5 sm:px-4">
       <div className={`font-display text-2xl leading-none ${tone}`}>{value}</div>
       <div className="mt-1 font-mono text-[9px] tracking-[0.12em] text-text-faint uppercase">{label}</div>
-    </div>
-  );
-}
-
-async function CallupTab({
-  eventId,
-  sessionId,
-  searchParams,
-  canCallUp,
-}: {
-  eventId: string;
-  sessionId: string;
-  searchParams: Record<string, string | string[] | undefined>;
-  canCallUp: boolean;
-}) {
-  const q = one(searchParams.q);
-  const posRaw = one(searchParams.pos);
-  const position = isPosition(posRaw) ? posRaw : null;
-  const [callable, called] = await Promise.all([
-    listCallableRegistrations(eventId, sessionId, { q, position }),
-    getSessionPlayers(sessionId),
-  ]);
-  return (
-    <div>
-      <div className="mb-4">
-        <CallupFilters sessionId={sessionId} q={q} position={position} />
-      </div>
-      <CallupPanel
-        sessionId={sessionId}
-        callable={callable}
-        called={called}
-        position={position}
-        filtered={Boolean(q || position)}
-        canCallUp={canCallUp}
-      />
     </div>
   );
 }

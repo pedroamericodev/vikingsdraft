@@ -14,7 +14,6 @@ import {
   startDraft,
 } from "@/server/services/draft";
 import { createSession, markAbsentFromProcess } from "@/server/services/sessions";
-import { callUpRegistrations } from "@/server/services/session-callups";
 import { changeRegistrationStatus } from "@/server/services/registration-status";
 
 const ACTOR = "admin";
@@ -82,7 +81,6 @@ describe("transições: ausente em qualquer etapa ativa", () => {
     const event = await createTestEvent();
     const reg = await createTestRegistration(event.id, { nickname: "x", primaryPosition: "GK", status: "CONFIRMED" });
     const session = await createSession(event.id, { name: "S1", date: new Date() }, ACTOR);
-    await callUpRegistrations(session.id, [reg.id], ACTOR);
     await changeRegistrationStatus({ registrationId: reg.id, newStatus: "EVALUATED", actor: ACTOR });
     await markAbsentFromProcess(session.id, reg.id, ACTOR);
     const stored = await prisma.tryoutRegistration.findUniqueOrThrow({ where: { id: reg.id } });

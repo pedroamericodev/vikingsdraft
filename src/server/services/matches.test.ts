@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { createTestEvent, createTestRegistration, resetDb } from "../../../tests/db";
-import { callUpRegistrations } from "./session-callups";
 import { createSession, setAttendance } from "./sessions";
 import {
   assignMatchPlayer,
@@ -20,18 +19,21 @@ import {
 
 const actor = "test";
 
-async function setup() {
+async function setup(extraPlayers = 0) {
   const event = await createTestEvent();
-  const session = await createSession(event.id, { name: "S", date: new Date() }, actor);
   const gk = await createTestRegistration(event.id, { nickname: "Goleiro", primaryPosition: "GK" });
   const st = await createTestRegistration(event.id, { nickname: "Atacante", primaryPosition: "ST", secondaryPosition: "WING" });
   const pending = await createTestRegistration(event.id, { nickname: "Pendente", primaryPosition: "CB" });
+  const extra = [];
+  for (let i = 0; i < extraPlayers; i++) {
+    extra.push(await createTestRegistration(event.id, { nickname: `P${i}`, primaryPosition: i % 2 ? "MID" : "CB" }));
+  }
+  const session = await createSession(event.id, { name: "S", date: new Date() }, actor);
   const notCalled = await createTestRegistration(event.id, { nickname: "Fora", primaryPosition: "CB" });
-  await callUpRegistrations(session.id, [gk.id, st.id, pending.id], actor);
   await setAttendance(session.id, gk.id, "PRESENT", actor);
   await setAttendance(session.id, st.id, "PRESENT", actor);
   const match = await createMatch(session.id, { name: "Teste 1" }, actor);
-  return { event, session, gk, st, pending, notCalled, match };
+  return { event, session, gk, st, pending, notCalled, extra, match };
 }
 
 describe("matches", () => {
@@ -62,7 +64,7 @@ describe("matches", () => {
     await expect(assignMatchPlayer(match.id, gk.id, "B", "CB", actor)).rejects.toThrow(/já está escalado/);
   });
 
-  it("recusa quem não está presente ou não foi convocado", async () => {
+  it("recusa quem não está presente ou não participa da sessão", async () => {
     const { match, pending, notCalled } = await setup();
     await expect(assignMatchPlayer(match.id, pending.id, "A", "CB", actor)).rejects.toThrow(/PRESENTE/);
     await expect(assignMatchPlayer(match.id, notCalled.id, "A", "CB", actor)).rejects.toThrow(/não está convocado/);
@@ -109,12 +111,7 @@ describe("matches", () => {
   });
 
   it("monta times sem repetir jogador e só em partida vazia", async () => {
-    const { event, session, match } = await setup();
-    const extra = [];
-    for (let i = 0; i < 10; i++) {
-      extra.push(await createTestRegistration(event.id, { nickname: `P${i}`, primaryPosition: i % 2 ? "MID" : "CB" }));
-    }
-    await callUpRegistrations(session.id, extra.map((r) => r.id), actor);
+    const { session, match, extra } = await setup(10);
     for (const r of extra) await setAttendance(session.id, r.id, "PRESENT", actor);
 
     const result = await buildMatchLineups(match.id, actor);
