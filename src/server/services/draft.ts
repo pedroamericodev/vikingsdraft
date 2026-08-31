@@ -613,7 +613,7 @@ export async function autoDrawTeams(draftId: string, teamCount: number, actor: s
       actor,
     });
     return { teamCount, picks: assignments.length, bots: 0, outOfPosition };
-  });
+  }, { maxWait: 10_000, timeout: 60_000 });
 }
 
 /* ------------------------------------------------------------------ */
