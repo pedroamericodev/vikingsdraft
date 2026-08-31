@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +36,6 @@ type StatusAction = {
 };
 
 const STATUS_ACTIONS: StatusAction[] = [
-  { key: "second", label: "2ª avaliação", target: "SECOND_EVALUATION" },
   { key: "reserve", label: "Reserva", target: "RESERVE" },
   { key: "reject", label: "Cortar", target: "REJECTED", destructive: true, needsReason: true },
   { key: "absent", label: "Ausente", target: "ABSENT", destructive: true },
@@ -113,7 +111,6 @@ export function RegistrationActions({
   const [reasonFor, setReasonFor] = useState<StatusAction | null>(null);
 
   const actions = statusActionsFor(status);
-  const evaluateHref = `/admin/avaliacoes/nova?registrationId=${registrationId}`;
 
   const run = (action: StatusAction, reason?: string) => {
     startTransition(async () => {
@@ -144,9 +141,6 @@ export function RegistrationActions({
   if (variant === "buttons") {
     return (
       <div className="flex flex-wrap gap-1.5">
-        <Link href={evaluateHref} className={buttonVariants({ size: "sm", variant: "outline" })}>
-          Avaliar
-        </Link>
         {actions.map((a) => (
           <Button
             key={a.key}
@@ -172,7 +166,6 @@ export function RegistrationActions({
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44 bg-bg-alt">
-          <DropdownMenuItem render={<Link href={evaluateHref} />}>Avaliar</DropdownMenuItem>
           {actions.length > 0 ? <DropdownMenuSeparator /> : null}
           {actions.map((a) => (
             <DropdownMenuItem key={a.key} variant={a.destructive ? "destructive" : "default"} onClick={() => trigger(a)}>

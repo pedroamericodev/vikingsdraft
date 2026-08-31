@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  AlertTriangle,
-  ClipboardList,
   Dices,
   LayoutDashboard,
-  ListOrdered,
   Plug,
   Settings,
-  Shield,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -18,19 +14,15 @@ import { cn } from "@/lib/utils";
 
 export const ADMIN_NAV: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/admin", label: "Painel", icon: LayoutDashboard },
-  { href: "/admin/pendencias", label: "Pendências", icon: AlertTriangle },
   { href: "/admin/jogadores", label: "Jogadores", icon: Users },
-  { href: "/admin/peneira", label: "Peneira", icon: ClipboardList },
-  { href: "/admin/avaliacoes", label: "Avaliações", icon: ListOrdered },
-  { href: "/admin/classificacao", label: "Classificação", icon: Shield },
   { href: "/admin/draft", label: "Draft", icon: Dices },
   { href: "/admin/integracoes", label: "Integrações", icon: Plug },
   { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
 ];
 
 const NAV_SECTIONS = [
-  { label: "Operação", items: ADMIN_NAV.slice(0, 7) },
-  { label: "Sistema", items: ADMIN_NAV.slice(7) },
+  { label: "Operação", items: ADMIN_NAV.slice(0, 3) },
+  { label: "Sistema", items: ADMIN_NAV.slice(3) },
 ];
 
 function isActive(pathname: string, href: string) {

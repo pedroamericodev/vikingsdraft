@@ -1,21 +1,10 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/page-header";
 import { NoEventState } from "@/components/admin/no-event-state";
-import { SessionStatusBadge } from "@/components/domain/status-badge";
-import { ProgressBar } from "@/components/dashboard/progress-bar";
-import { PositionGrid } from "@/components/dashboard/position-grid";
-import { PendencySummary } from "@/components/dashboard/pendency-table";
 import { buttonVariants } from "@/components/ui/button";
 import { EVENT_STATUS_LABELS } from "@/domain/statuses";
-import { formatDate } from "@/domain/format";
 import { getCurrentEvent } from "@/server/services/events";
-import {
-  countPendencies,
-  getDashboardStats,
-  getNextSession,
-  getPendencies,
-  getPositionStats,
-} from "@/server/services/dashboard";
+import { getDashboardStats } from "@/server/services/dashboard";
 
 export const metadata = { title: "Painel" };
 
@@ -23,12 +12,7 @@ export default async function AdminHome() {
   const event = await getCurrentEvent();
   if (!event) return <NoEventState />;
 
-  const [stats, positions, session, pendencies] = await Promise.all([
-    getDashboardStats(event.id),
-    getPositionStats(event.id),
-    getNextSession(event.id),
-    getPendencies(event.id),
-  ]);
+  const stats = await getDashboardStats(event.id);
   const s = stats.byStatus;
 
   return (
@@ -41,8 +25,8 @@ export default async function AdminHome() {
             <Link href="/admin/jogadores" className={buttonVariants({ variant: "outline" })}>
               Jogadores
             </Link>
-            <Link href="/admin/peneira" className={buttonVariants()}>
-              Peneira
+            <Link href="/admin/draft" className={buttonVariants()}>
+              Draft
             </Link>
           </>
         }
@@ -51,14 +35,10 @@ export default async function AdminHome() {
       <section className="border-y border-line" aria-label="Resumo de jogadores">
         <div className="grid gap-3 py-4 sm:grid-cols-3">
           <Metric value={stats.total} label="Inscritos" />
-          <Metric value={stats.pending} label="Na fila" detail="Inscrito, confirmado ou aguardando" />
-          <Metric value={stats.total - stats.inactive} label="Ativos no processo" accent />
+          <Metric value={stats.total - stats.inactive} label="Elegíveis para o draft" accent />
+          <Metric value={stats.inactive} label="Inativos" />
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line py-2 text-xs text-text-dim">
-          <span>{s.CONFIRMED} confirmados</span>
-          <span>{s.TRYOUT_ACTIVE} em peneira</span>
-          <span>{s.EVALUATED} avaliados</span>
-          <span>{s.SECOND_EVALUATION} em 2ª avaliação</span>
           <span>{s.RESERVE} reservas</span>
           <span>{s.REJECTED} cortados</span>
           <span>{s.ABSENT} ausentes</span>
@@ -66,66 +46,15 @@ export default async function AdminHome() {
         </div>
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          <div>
-            <ProgressBar value={stats.evaluated} total={stats.total - stats.inactive} label="avaliados" />
-          </div>
-
-          <section>
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="vl-eyebrow">Por posição primária</h2>
-              <span className="text-xs text-text-faint">Avaliados · pendentes · aptos</span>
-            </div>
-            <PositionGrid stats={positions} />
-          </section>
-        </div>
-
-        <div className="space-y-6">
-          <section className="border-y border-line py-3">
-            <div className="vl-eyebrow">Próxima sessão</div>
-            {session ? (
-              <>
-                <div className="mt-2 flex items-center gap-2">
-                  <Link
-                    href={`/admin/peneira/sessoes/${session.id}`}
-                    className="font-display text-2xl leading-none font-extrabold uppercase hover:text-brand-soft"
-                  >
-                    {session.name}
-                  </Link>
-                  <SessionStatusBadge status={session.status} />
-                </div>
-                <div className="mt-2 text-sm text-text-dim">
-                  {formatDate(session.date)}
-                  {session.startTime ? ` · ${session.startTime}` : ""}
-                </div>
-                <div className="mt-3 flex gap-6">
-                  <div>
-                    <div className="font-display text-xl font-extrabold">{session.calledUp}</div>
-                    <div className="text-[9px] font-semibold tracking-[0.16em] text-text-dim uppercase">Convocados</div>
-                  </div>
-                  <div>
-                    <div className="font-display text-xl font-extrabold text-ok">{session.present}</div>
-                    <div className="text-[9px] font-semibold tracking-[0.16em] text-text-dim uppercase">Presentes</div>
-                  </div>
-                </div>
-                <Link href={`/admin/peneira/sessoes/${session.id}`} className={buttonVariants({ variant: "outline", className: "mt-4 w-full" })}>
-                  Abrir sessão
-                </Link>
-              </>
-            ) : (
-              <>
-                <p className="mt-2 text-sm text-text-dim">Nenhuma sessão planejada.</p>
-                <Link href="/admin/peneira" className={buttonVariants({ variant: "outline", className: "mt-4 w-full" })}>
-                  Ir para Peneira
-                </Link>
-              </>
-            )}
-          </section>
-
-          <PendencySummary counts={countPendencies(pendencies)} />
-        </div>
-      </div>
+      <section className="mt-6 border-y border-line py-5">
+        <h2 className="vl-eyebrow">Operação</h2>
+        <p className="mt-2 max-w-2xl text-sm text-text-dim">
+          Todos os inscritos ativos ficam disponíveis para a montagem dos times no Draft.
+        </p>
+        <Link href="/admin/draft" className={buttonVariants({ className: "mt-4" })}>
+          Abrir Draft
+        </Link>
+      </section>
     </div>
   );
 }
